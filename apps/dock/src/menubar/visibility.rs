@@ -56,6 +56,7 @@ impl MenuBar {
             return Ok(());
         }
         if !inside {
+            self.menu_hover.update(&self.zones, None)?;
             self.cancel_island_hover();
         }
         // A notice keeps the bar down until it is answered or expires.
@@ -328,6 +329,17 @@ impl MenuBar {
             // Pointer moved back into the island/panel while it was closing:
             // catch it mid-air and spring it smoothly back to full scale!
             self.catch_closing_panel(gfx)?;
+        }
+        let in_row = y >= 0.0 && y < (self.bounds.bottom - self.bounds.top) as f32;
+        if self.menu_hover.update(&self.zones, in_row.then_some(x))? {
+            let mut track = TRACKMOUSEEVENT {
+                cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                dwFlags: TME_LEAVE,
+                hwndTrack: self.hwnd,
+                dwHoverTime: 0,
+            };
+            // SAFETY: Monitor the live bar once upon entering a menu item.
+            unsafe { TrackMouseEvent(&mut track)? };
         }
         self.update_status_tip(x, y);
         self.update_island_hover(x, y)?;

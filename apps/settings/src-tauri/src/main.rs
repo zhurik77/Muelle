@@ -7,10 +7,13 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod center;
 mod diagnostics;
 mod navigation;
+mod notices;
 mod plugins;
 mod search;
+mod spaces;
 mod wallpapers;
 mod weather;
 mod weather_cities;
@@ -392,7 +395,7 @@ async fn update_in_background(app: AppHandle) {
     // Opening Settings meanwhile lands in this process (single instance):
     // then it stays as the user's Settings, which shows the update itself,
     // and installing must not close it under them.
-    let window_opened = || app.get_webview_window("main").is_some();
+    let window_opened = || !app.webview_windows().is_empty();
     if let Some(update) = found.filter(|_| !window_opened())
         && let Err(error) = update.download_and_install(|_, _| {}, || {}).await
     {
@@ -405,10 +408,18 @@ async fn update_in_background(app: AppHandle) {
 
 /// Opens the Settings window, or brings it forward if it is open.
 fn show_window(app: &AppHandle, point: Option<(i32, i32)>) {
+    let dismiss_panel = || {
+        if let Some(panel) = app.get_webview_window("center")
+            && let Err(error) = panel.close()
+        {
+            muelle_shell::log::line(&format!("Ultimate: {error}"));
+        }
+    };
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        dismiss_panel();
         return;
     }
     let Some(config) = app.config().app.windows.first() else {
@@ -440,6 +451,7 @@ fn show_window(app: &AppHandle, point: Option<(i32, i32)>) {
             }
             let _ = window.show();
             let _ = window.set_focus();
+            dismiss_panel();
         }
         Err(error) => eprintln!("muelle-settings: {error}"),
     }
@@ -462,6 +474,9 @@ fn main() {
             // The open window checks for updates itself; a background update
             // started meanwhile has nothing to do.
             if !args.iter().any(|arg| arg == UPDATE_ARG) {
+                if center::route(app, &args) {
+                    return;
+                }
                 let weather = args.iter().any(|arg| arg == navigation::WEATHER_ARG);
                 if weather {
                     app.state::<navigation::Navigation>().request_weather();
@@ -478,6 +493,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PendingUpdate::default())
+        .manage(center::Panel::default())
         .manage(navigation::Navigation::new(
             env::args().any(|arg| arg == navigation::WEATHER_ARG),
         ))
@@ -486,7 +502,7 @@ fn main() {
         .setup(move |app| {
             if background {
                 tauri::async_runtime::spawn(update_in_background(app.handle().clone()));
-            } else {
+            } else if !center::route(app.handle(), &env::args().collect::<Vec<_>>()) {
                 show_window(
                     app.handle(),
                     navigation::display_point(&env::args().collect::<Vec<_>>()),
@@ -514,6 +530,20 @@ fn main() {
             open_repository,
             plugins::open_plugins,
             plugins::add_clock_plugin,
+            plugins::plugin_catalog,
+            plugins::set_plugin_enabled,
+            center::open_center,
+            center::center_page,
+            center::center_snapshot,
+            center::center_action,
+            center::center_audio,
+            notices::center_notices,
+            spaces::list_windows,
+            spaces::switch_window,
+            spaces::list_spaces,
+            spaces::save_space,
+            spaces::restore_space,
+            spaces::remove_space,
             diagnostics::diagnostics,
             diagnostics::import_settings,
             weather::locate_weather,

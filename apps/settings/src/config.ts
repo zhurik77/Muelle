@@ -212,6 +212,8 @@ export interface Config {
   weatherCity?: WeatherCity | null;
   menuBarSystemMonitor?: boolean;
   menuBarPlugins?: boolean;
+  ultimate?: boolean;
+  ultimateShortcuts?: boolean;
   /** The menu bar on every display, not only the primary one. */
   menuBarAllDisplays?: boolean;
   /** As on macOS, the bar of a display not in use dims. */

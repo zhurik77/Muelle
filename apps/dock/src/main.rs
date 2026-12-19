@@ -44,6 +44,7 @@ mod strings;
 mod thumbnails;
 use muelle_shell::tiles;
 mod tray;
+mod ultimate;
 mod usage;
 mod weather;
 

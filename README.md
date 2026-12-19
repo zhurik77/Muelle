@@ -28,8 +28,8 @@
 In **Settings → Appearance**, pick a profile to apply it immediately.
 Both use Liquid Glass, a bottom Dock, rounded icons, magnification, the
 Genie effect and a menu bar with the macOS icon. A click on a foreground
-app with a single window keeps it open. With several windows, clicks cycle
-through them. These options also work independently in **Settings → Windows**.
+app with a single window keeps it open. With several windows, Clean cycles
+through them and Work shows a picker. You can change both in **Settings → Windows**.
 
 | Profile | Dock | Menu bar |
 | --- | --- | --- |
@@ -46,7 +46,28 @@ In **Settings → Menu bar → Local plugins**, turn on the switch and choose
 `%APPDATA%\Muelle\plugins`. Add, edit or remove a JSON file there.
 The [plugin guide](scripts/plugins/README.md) includes the versioned schema,
 a clock and a free-space example. Muelle reads plain data, never runs plugin
-code and skips labels that do not fit. Plugins are off by default.
+external programs and skips labels that do not fit. Plugins are off by default.
+
+### Muelle Ultimate
+
+Turn on **Muelle Ultimate** in **Settings → Appearance**, or choose either
+desktop profile. Existing setups stay unchanged until you opt in. The new
+panels support English and Russian. On other languages they use English.
+
+| Where | What you can do |
+| --- | --- |
+| Menu bar | Open Windows, Spaces or Settings next to the active app. Items adapt to the available width. The centered notch stays visible even when music is paused and AI is off. |
+| Control Center | Click the idle notch or quick settings icon. Adjust output volume, open Windows controls and see CPU, memory, network rates and active plugins. |
+| Bell | Choose calendar, clock and system widgets. Toast previews require existing Windows listener access. Without it, open the system list from this panel. |
+| Windows | Press **Ctrl + Alt + Space**, filter windows, use the arrows and press Enter. **Alt + `** cycles the current app’s windows on layouts with the OEM 3 key. Both shortcuts can be disabled. Alt + Tab remains available. |
+| Spaces | Save the positions of selected windows and restore them on this desktop while they are still open. Nothing is launched. Use Task View for Windows virtual desktops. |
+| Search | Type `>` for panel shortcuts, e.g. `>windows` or `>плагины`. Try `1.5 km in m` for unit conversion. |
+| Plugin catalog | Enable or pause individual labels, add clocks, or connect the optional [FastLLM reader](scripts/plugins/fastllm/README.md). Local JSON producers can be written in any language. |
+
+With the panel open, press **Esc** to close it. The panel runs in the Settings
+process on demand. Layouts are stored in `%APPDATA%\Muelle\spaces.json`.
+When running a custom build, keep update checks on and automatic installation
+off if you want to review upstream releases before replacing your build.
 
 ### Dock and Windows integration
 

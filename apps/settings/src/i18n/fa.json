@@ -1,4 +1,8 @@
 {
+  "idleNotch": "بریدگی وسط بدون موسیقی هم دیده می‌شود. برای باز کردن مرکز کنترل کلیک کنید.",
+  "controlCenter": "مرکز کنترل",
+  "ultimateKeys": "همهٔ پنجره‌ها · پنجره‌های برنامهٔ فعال",
+  "pluginCatalog": "فهرست افزونه‌ها",
   "desktopProfiles": "نمایه‌های دسکتاپ",
   "profileClean": "macOS · ساده",
   "profileCleanHint": "نمادهای بزرگ و نوار منوی خلوت",

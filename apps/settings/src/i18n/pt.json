@@ -1,4 +1,8 @@
 {
+  "idleNotch": "O recorte central permanece visível sem música. Clique para abrir a Central de Controle.",
+  "controlCenter": "Central de Controle",
+  "ultimateKeys": "Todas as janelas · Janelas do app atual",
+  "pluginCatalog": "Catálogo de plugins",
   "desktopProfiles": "Perfis da área de trabalho",
   "profileClean": "macOS · Simples",
   "profileCleanHint": "Ícones grandes e barra discreta",

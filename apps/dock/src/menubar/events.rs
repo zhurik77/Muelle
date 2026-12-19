@@ -424,6 +424,13 @@ impl MenuBar {
             Some(Action::AccessoryIndicator) => {}
             // The dock opens it: it knows the apps that are running.
             Some(Action::SystemMenu) => {}
+            Some(Action::Ultimate(panel)) => crate::ultimate::open(panel),
+            Some(Action::QuickSettings) if self.widgets.ultimate => {
+                crate::ultimate::open("control")
+            }
+            Some(Action::Notifications) if self.widgets.ultimate => {
+                crate::ultimate::open("notifications")
+            }
             Some(Action::QuickSettings) => launcher::open_quick_settings_from(origin),
             Some(Action::Notifications) => launcher::open_notifications_from(origin),
             Some(Action::Clock) => match &self.clock_target {
@@ -442,11 +449,10 @@ impl MenuBar {
             Some(Action::Sound) if self.status.volume.is_none() => {
                 launcher::open_sound_from(origin)
             }
-            Some(Action::Sound) => {
-                if icon_panel_was_open != Some(Island::Volume) {
-                    self.open_volume_panel(gfx)?;
-                }
+            Some(Action::Sound) if icon_panel_was_open != Some(Island::Volume) => {
+                self.open_volume_panel(gfx)?;
             }
+            Some(Action::Sound) => {}
             Some(Action::Search) => crate::search_worker::open(),
             Some(Action::TaskView) => launcher::open_task_view(),
             Some(Action::Widgets) => launcher::open_widgets(),

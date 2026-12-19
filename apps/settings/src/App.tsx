@@ -1,4 +1,5 @@
 import { getVersion } from "@tauri-apps/api/app";
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -425,9 +426,12 @@ export function App() {
   const menuIcon = config.menuBarIcon ?? "windows";
   const iconShown = config.menuBarCircle ?? true;
   const ownMenuBarTheme = config.menuBarAppearance != null;
-  // The island needs the menu bar and something to put in it.
-  const islandAvailable = config.menuBar && (config.menuBarMusic || config.aiUsage);
-  const islandShown = islandAvailable && (config.menuBarIsland ?? true);
+  const islandAvailable = config.menuBar && (config.ultimate || config.menuBarMusic || config.aiUsage);
+  const openPanel = (page: "control" | "plugins") =>
+    invoke("open_center", { page }).catch(logError("open panel"));
+  // The idle Ultimate notch is always centered. Position, player style and
+  // hover settings only apply when media or AI can occupy the island.
+  const islandShown = islandAvailable && (config.menuBarMusic || config.aiUsage) && (config.menuBarIsland ?? true);
   // Unless one was chosen, each style keeps its own place.
   const islandPosition = config.menuBarIslandPosition && config.menuBarIslandPosition !== "auto"
     ? config.menuBarIslandPosition
@@ -543,7 +547,7 @@ export function App() {
             <SettingIcon name="external" size={12} />
           </button>
           {projectError ? <p className="project-error" role="alert">{t.githubError}</p> : null}
-          <div className="sidebar-version"><span>Muelle</span><span>{version ? `v${version}` : ""}</span></div>
+          <div className="sidebar-version"><span>{config.ultimate ? "Muelle Ultimate" : "Muelle"}</span><span>{version ? `v${version}` : ""}</span></div>
         </footer>
       </aside>
 
@@ -585,6 +589,22 @@ export function App() {
                     }}>{t.undoProfile}</button>
                   ) : null}
                 </div>
+              </Card>
+              <Card>
+                <Row icon={<SettingIcon name="menu" />} label="Muelle Ultimate">
+                  <Toggle label="Muelle Ultimate" checked={config.ultimate ?? false}
+                    onChange={(ultimate) => update({ ultimate })} />
+                </Row>
+                {config.ultimate && <>
+                  <Row label={"Ctrl + Alt + Space · Alt + `"} hint={t.ultimateKeys}>
+                    <Toggle label={"Ctrl + Alt + Space · Alt + `"} checked={config.ultimateShortcuts ?? true}
+                      onChange={(ultimateShortcuts) => update({ ultimateShortcuts })} />
+                  </Row>
+                  <div className="profile-foot">
+                    <button className="push" type="button" onClick={() => openPanel("control")}>{t.controlCenter}</button>
+                    <button className="push" type="button" onClick={() => openPanel("plugins")}>{t.pluginCatalog}</button>
+                  </div>
+                </>}
               </Card>
               <Card>
                 <VisualChoices<Appearance>
@@ -1225,7 +1245,7 @@ export function App() {
             <>
               <Card title={t.groupBehavior}>
                 {islandAvailable ? null : <p className="card-note row-hint">{t.islandNeeds}</p>}
-                <SubRow label={t.islandShow} hint={t.islandShowHint} open={islandAvailable}>
+                <SubRow label={t.islandShow} hint={config.ultimate ? t.idleNotch : t.islandShowHint} open={islandAvailable}>
                   <Toggle
                     label={t.islandShow}
                     checked={config.menuBarIsland ?? true}

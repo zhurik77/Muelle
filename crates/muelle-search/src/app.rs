@@ -50,6 +50,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, Error, Result, w};
 
+use crate::commands::Command;
 use crate::contents;
 use crate::dictionary::{self, Definition, Dictionary};
 use crate::history::History;
@@ -173,6 +174,7 @@ enum Action {
     RunAsAdmin(String),
     Uninstall(Removal),
     OpenSettings,
+    OpenCenter(Command),
 }
 
 struct App {
@@ -751,15 +753,19 @@ impl App {
         self.selected = self
             .rows
             .iter()
-            .position(|r| Some(&r.entry.target) == selected.as_ref())
+            .position(|r| {
+                selected.as_ref().is_some_and(|(kind, target)| {
+                    r.entry.kind == *kind && r.entry.target == *target
+                })
+            })
             .unwrap_or(0);
     }
 
-    fn selected_target(&self) -> Option<String> {
+    fn selected_target(&self) -> Option<(Kind, String)> {
         (self.selected > 0)
             .then(|| self.rows.get(self.selected))
             .flatten()
-            .map(|row| row.entry.target.clone())
+            .map(|row| (row.entry.kind, row.entry.target.clone()))
     }
 
     fn receive_dictionary(&mut self) -> Action {
@@ -1156,6 +1162,10 @@ impl App {
                 return self.edited();
             }
             Kind::Notice => return Action::None,
+            Kind::Command(command) => {
+                self.field.clear();
+                return Action::OpenCenter(command);
+            }
             Kind::Setting if entry.target == index::OWN_SETTINGS => {
                 self.field.clear();
                 return Action::OpenSettings;
@@ -1649,18 +1659,23 @@ fn hand_over_foreground() {
     }
 }
 
-/// Opens Muelle's settings at the search page.
-fn open_settings(window: HWND) {
-    hand_over_foreground();
-    let settings = std::env::current_exe()
-        .ok()
-        .map(|exe| exe.with_file_name("muelle-settings.exe"))
-        .filter(|path| path.is_file());
-    if let Some(settings) = settings
-        && let Err(error) = std::process::Command::new(settings)
-            .args(["--section", "search"])
-            .spawn()
-    {
+fn settings_command(exe: &Path, page: Option<Command>) -> std::process::Command {
+    let mut launch = std::process::Command::new(exe.with_file_name("muelle-settings.exe"));
+    match page {
+        Some(page) => launch.arg(page.argument()),
+        None => launch.args(["--section", "search"]),
+    };
+    launch
+}
+
+/// Opens a known Muelle page or the search preferences.
+fn open_settings(window: HWND, page: Option<Command>) {
+    let result = std::env::current_exe().and_then(|exe| {
+        let mut launch = settings_command(&exe, page);
+        hand_over_foreground();
+        launch.spawn()
+    });
+    if let Err(error) = result {
         muelle_shell::log::line(&format!("búsqueda: no se pudo abrir Ajustes: {error}"));
     }
     hide(window);
@@ -1735,7 +1750,8 @@ fn perform(window: HWND, action: Action) {
             with_app(|app| app.apps_changed = true);
             hide(window);
         }
-        Action::OpenSettings => open_settings(window),
+        Action::OpenSettings => open_settings(window, None),
+        Action::OpenCenter(page) => open_settings(window, Some(page)),
     }
 }
 
@@ -2082,6 +2098,18 @@ unsafe extern "system" fn window_procedure(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_launch_targets_only_the_sibling_executable_and_a_known_page() {
+        let exe = Path::new(r"C:\Apps\Muelle Ultimate\muelle.exe");
+        let expected = exe.with_file_name("muelle-settings.exe");
+        let page = settings_command(exe, Some(Command::Windows));
+        assert_eq!(page.get_program(), expected);
+        assert!(page.get_args().eq(["--center=windows"]));
+        let old_shortcut = settings_command(exe, None);
+        assert_eq!(old_shortcut.get_program(), expected);
+        assert!(old_shortcut.get_args().eq(["--section", "search"]));
+    }
 
     #[test]
     fn effective_glass_only_turns_solid_for_auto_when_host_backdrop_fails() {

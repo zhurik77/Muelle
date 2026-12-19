@@ -1,4 +1,8 @@
 {
+  "idleNotch": "La muesca central sigue visible sin música. Púlsala para abrir el Centro de control.",
+  "controlCenter": "Centro de control",
+  "ultimateKeys": "Todas las ventanas · Ventanas de la app activa",
+  "pluginCatalog": "Catálogo de complementos",
   "desktopProfiles": "Perfiles de escritorio",
   "profileClean": "macOS · Simple",
   "profileCleanHint": "Iconos grandes y barra despejada",

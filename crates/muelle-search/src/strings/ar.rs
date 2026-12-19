@@ -1,7 +1,15 @@
 use super::Strings;
 
 pub const STRINGS: Strings = Strings {
-    placeholder: "بحث",
+    placeholder: "ابحث أو اكتب > لعرض الأوامر",
+    command_names: [
+        "تبديل النوافذ",
+        "مركز التحكم",
+        "الإضافات",
+        "مساحات العمل",
+        "مركز الإشعارات",
+        "إعدادات Muelle",
+    ],
     indexing: "جارٍ الفهرسة\u{2026}",
     top_hit: "أفضل نتيجة",
     applications: "التطبيقات",

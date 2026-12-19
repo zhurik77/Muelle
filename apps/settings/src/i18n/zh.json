@@ -1,4 +1,8 @@
 {
+  "idleNotch": "没有音乐时，中央刘海仍会显示。点按它打开控制中心。",
+  "controlCenter": "控制中心",
+  "ultimateKeys": "所有窗口 · 当前应用的窗口",
+  "pluginCatalog": "插件目录",
   "desktopProfiles": "桌面配置",
   "profileClean": "macOS · 简洁",
   "profileCleanHint": "大图标和简洁的菜单栏",

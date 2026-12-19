@@ -31,6 +31,7 @@ mod plugins;
 mod render;
 mod status_menu;
 mod status_tip;
+mod ultimate;
 mod usage_capsules;
 mod visibility;
 mod window;
@@ -268,10 +269,14 @@ enum Action {
     Bluetooth,
     /// The system monitor: Task Manager, which lists what uses each.
     SystemMonitor,
+    /// A fixed panel name chosen by the bar, never supplied by a plugin.
+    Ultimate(&'static str),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuBarWidgets {
+    /// Additional menus, persistent notch and grouped status items.
+    pub ultimate: bool,
     pub island_style: IslandStyle,
     /// Expand the music or AI usage island on hover (`Config::menu_bar_island_hover_expand`).
     pub island_hover_expand: bool,
@@ -321,6 +326,7 @@ pub struct MenuBarWidgets {
 impl Default for MenuBarWidgets {
     fn default() -> Self {
         Self {
+            ultimate: false,
             island_style: IslandStyle::Notch,
             island_hover_expand: false,
             music_visualizer: false,
@@ -884,6 +890,7 @@ pub struct MenuBar {
     tray_registry: Option<RegistryWatch>,
     /// Clickable spans, in window pixels.
     zones: Vec<(f32, f32, Action)>,
+    menu_hover: ultimate::Hover,
     visible: bool,
     /// Whether the bar hides now, until the pointer reaches the top edge:
     /// always with "Automatically hide", and with "Intelligent" while the

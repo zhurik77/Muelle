@@ -1,4 +1,8 @@
 {
+  "idleNotch": "The centered notch stays visible without music. Click it for Control Center.",
+  "controlCenter": "Control Center",
+  "ultimateKeys": "All windows · Current app windows",
+  "pluginCatalog": "Plugin catalog",
   "desktopProfiles": "Desktop profiles",
   "profileClean": "macOS · Clean",
   "profileCleanHint": "Large icons and a quiet menu bar",

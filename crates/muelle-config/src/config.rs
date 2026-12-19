@@ -172,6 +172,10 @@ pub struct Config {
     pub menu_bar_system_monitor: bool,
     /// Show local, data-only plugins. Disabled on both new and existing setups.
     pub menu_bar_plugins: bool,
+    /// Opt in to the extended menu bar, permanent island and desktop panels.
+    pub ultimate: bool,
+    /// Register the switcher keys only while Ultimate is active.
+    pub ultimate_shortcuts: bool,
     /// A circle before the name of the app in front.
     pub menu_bar_circle: bool,
     /// Pressing the circle opens a menu like macOS's Apple menu: settings,
@@ -568,6 +572,8 @@ impl Default for Config {
             menu_bar_notifications: false,
             menu_bar_system_monitor: false,
             menu_bar_plugins: false,
+            ultimate: false,
+            ultimate_shortcuts: true,
             menu_bar_all_displays: true,
             menu_bar_dim_inactive: false,
             menu_bar_window_tint: false,

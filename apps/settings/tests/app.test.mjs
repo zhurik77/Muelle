@@ -206,6 +206,9 @@ test("switching desktop profiles uses one save each and undo returns to the cust
   await view.advance(40);
   assert.equal(view.calls.length, 2);
   assert.equal(view.calls[1].menuBarSystemMonitor, true);
+  assert.equal(view.calls[1].ultimate, true);
+  assert.equal(view.calls[1].menuBarIsland, true);
+  assert.ok(renderToStaticMarkup(view.body()).includes("Ctrl + Alt + Space"));
   view.change(t.theme, "dark");
   view.button(t.undoProfile);
   await view.advance(40);
@@ -217,6 +220,26 @@ test("switching desktop profiles uses one save each and undo returns to the cust
   assert.equal(undo.aiUsage, true);
   assert.equal(undo.minimizeOnClick, true);
   assert.ok(!renderToStaticMarkup(view.body()).includes(t.undoProfile));
+});
+
+test("Ultimate can be used without registering switcher shortcuts", async () => {
+  const view = fixture("appearance", { ultimate: false, ultimateShortcuts: true });
+  view.change("Muelle Ultimate", true);
+  view.change("Ctrl + Alt + Space · Alt + `", false);
+  await view.advance(40);
+  assert.equal(view.calls.at(-1).ultimate, true);
+  assert.equal(view.calls.at(-1).ultimateShortcuts, false);
+});
+
+test("the idle notch is independent of music without inert player options", async () => {
+  const view = fixture("island", { ultimate: true, menuBar: true, menuBarIsland: true,
+    menuBarMusic: false, aiUsage: false });
+  const html = renderToStaticMarkup(view.body());
+  assert.ok(html.includes(texts.en.idleNotch));
+  assert.ok(!html.includes(texts.en.islandStyleBubble));
+  view.change(texts.en.islandShow, false);
+  await view.advance(40);
+  assert.equal(view.calls.at(-1).menuBarIsland, false);
 });
 
 test("local plugins require an explicit switch and the menu bar", async () => {

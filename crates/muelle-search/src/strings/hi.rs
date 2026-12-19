@@ -1,7 +1,15 @@
 use super::Strings;
 
 pub const STRINGS: Strings = Strings {
-    placeholder: "खोजें",
+    placeholder: "खोजें या कमांड के लिए > टाइप करें",
+    command_names: [
+        "विंडो बदलें",
+        "नियंत्रण केंद्र",
+        "प्लगइन",
+        "कार्यस्थान",
+        "सूचना केंद्र",
+        "Muelle सेटिंग्स",
+    ],
     indexing: "अनुक्रमणिका बन रही है\u{2026}",
     top_hit: "सबसे अच्छा परिणाम",
     applications: "ऐप्स",

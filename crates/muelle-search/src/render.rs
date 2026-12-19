@@ -810,6 +810,7 @@ fn completion(typed: &str, row: &Row, strings: &Strings) -> Option<String> {
     let about = match entry.kind {
         Kind::App => strings.application,
         Kind::Setting => strings.system_settings,
+        Kind::Command(_) => strings.quick_search,
         Kind::Folder => strings.folders,
         Kind::File => strings.documents,
         Kind::Calculator => strings.calculator,
@@ -843,6 +844,17 @@ fn glyph(kind: Kind) -> &'static str {
     match kind {
         Kind::App => "\u{E71D}",
         Kind::Setting => "\u{E713}",
+        Kind::Command(command) => {
+            use crate::commands::Command;
+            match command {
+                Command::Windows => "\u{E7C4}",
+                Command::Control => "\u{E9E9}",
+                Command::Plugins => "\u{EA86}",
+                Command::Spaces => "\u{ECA5}",
+                Command::Notifications => "\u{E7F4}",
+                Command::Settings => "\u{E713}",
+            }
+        }
         Kind::Folder => "\u{E8B7}",
         Kind::File => "\u{E7C3}",
         Kind::Calculator => "\u{E8EF}",

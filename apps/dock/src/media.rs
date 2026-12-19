@@ -1066,10 +1066,8 @@ fn run(
                     local_always_visible = always_visible;
                     local_folder_override = folder;
                     local.set_persist_enabled(always_visible);
-                    if (folder_changed && (local_always_visible || local_scanned))
-                        || (local_always_visible && !local_scanned)
-                    {
-                        let initial_boot_scan = !local_scanned && local_always_visible;
+                    let initial_boot_scan = !local_scanned && local_always_visible;
+                    if initial_boot_scan || (local_scanned && folder_changed) {
                         trigger_scan(
                             &mut scan_serial,
                             &mut local_scanned,

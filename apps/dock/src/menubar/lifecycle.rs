@@ -155,6 +155,7 @@ impl MenuBar {
             window_color: None,
             look: None,
             zones: Vec::new(),
+            menu_hover: Default::default(),
             visible: true,
             auto_hide,
             hide_setting: auto_hide,
@@ -356,6 +357,7 @@ impl MenuBar {
 
     pub fn set_visible(&mut self, visible: bool) -> Result<()> {
         if !visible {
+            self.menu_hover.update(&self.zones, None)?;
             self.cancel_island_hover();
             self.cancel_panel_close();
             self.keyboard = None;

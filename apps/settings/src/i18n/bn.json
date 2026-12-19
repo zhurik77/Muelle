@@ -1,4 +1,8 @@
 {
+  "idleNotch": "সঙ্গীত ছাড়াও মাঝের নচ দেখা যায়। নিয়ন্ত্রণ কেন্দ্র খুলতে ক্লিক করুন।",
+  "controlCenter": "নিয়ন্ত্রণ কেন্দ্র",
+  "ultimateKeys": "সব উইন্ডো · বর্তমান অ্যাপের উইন্ডো",
+  "pluginCatalog": "প্লাগইন তালিকা",
   "desktopProfiles": "ডেস্কটপ প্রোফাইল",
   "profileClean": "macOS · সরল",
   "profileCleanHint": "বড় আইকন ও সরল মেনু বার",

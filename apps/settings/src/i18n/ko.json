@@ -1,4 +1,8 @@
 {
+  "idleNotch": "음악이 없어도 중앙 노치가 표시됩니다. 클릭하면 제어 센터가 열립니다.",
+  "controlCenter": "제어 센터",
+  "ultimateKeys": "모든 윈도우 · 현재 앱의 윈도우",
+  "pluginCatalog": "플러그인 카탈로그",
   "desktopProfiles": "데스크톱 프로필",
   "profileClean": "macOS · 간결하게",
   "profileCleanHint": "큰 아이콘과 깔끔한 메뉴 막대",

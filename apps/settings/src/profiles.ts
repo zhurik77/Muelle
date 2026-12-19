@@ -15,7 +15,9 @@ const shared = {
   menuBar: true, menuBarAutoHide: false, menuBarSmartHide: false,
   menuBarCircle: true, menuBarCircleMenu: true, menuBarIcon: "macos",
   menuBarDimInactive: true, menuBarClockFormat: "full",
-  menuBarIsland: false, menuBarMusic: false, menuBarLocalMusic: false,
+  ultimate: true, menuBarIsland: true, menuBarIslandStyle: "notch",
+  menuBarIslandPosition: "center", menuBarNotifications: true,
+  menuBarMusic: false, menuBarLocalMusic: false,
   aiUsage: false, mascot: false, dockClock: false, weather: false,
 } as const satisfies Partial<Config>;
 
@@ -25,7 +27,7 @@ const profiles = {
     showMinimized: true, showRecents: true, jumpLists: false, menuBarSystemMonitor: false,
   },
   work: {
-    ...shared, iconSize: 44, magnifiedSize: 80, windowPreviews: "multiple",
+    ...shared, iconSize: 44, magnifiedSize: 80, windowPreviews: "multiple", clickShowsWindows: true,
     showMinimized: false, showRecents: false, jumpLists: true, menuBarSystemMonitor: true,
   },
 } as const satisfies Record<DesktopProfile, Partial<Config>>;

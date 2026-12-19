@@ -10,6 +10,11 @@ use std::{
 
 use serde::{Deserialize, Deserializer};
 
+mod catalog;
+#[path = "../../../scripts/plugins/fastllm/plugin.rs"]
+mod fastllm;
+pub use catalog::{Catalog, CatalogItem, catalog, set_enabled};
+
 const SCAN_LIMIT: usize = 64;
 const ITEM_LIMIT: usize = 3;
 const BYTE_LIMIT: u64 = 4096;
@@ -67,21 +72,18 @@ fn read_from(directory: &Path, now: u64) -> Vec<String> {
     let Some(_guard) = local_directory(directory) else {
         return Vec::new();
     };
-    let Ok(entries) = fs::read_dir(directory) else {
-        return Vec::new();
-    };
-    let mut names: Vec<_> = entries
+    catalog::menu_items(directory, now).unwrap_or_default()
+}
+
+fn names(directory: &Path) -> io::Result<Vec<String>> {
+    let mut names: Vec<_> = fs::read_dir(directory)?
         .take(SCAN_LIMIT)
         .flatten()
         .filter_map(|entry| entry.file_name().into_string().ok())
         .filter(|name| valid_name(name))
         .collect();
     names.sort_unstable();
-    names
-        .into_iter()
-        .filter_map(|name| read_file(&directory.join(name), now))
-        .take(ITEM_LIMIT)
-        .collect()
+    Ok(names)
 }
 
 fn valid_name(name: &str) -> bool {
@@ -123,21 +125,48 @@ fn is_link(meta: &Metadata) -> bool {
     meta.is_symlink()
 }
 
-/// Reject UNC, device and relative paths. Open each component from the root
+#[cfg(windows)]
+fn drive_type(root: [u16; 4]) -> u32 {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetDriveTypeW(root: *const u16) -> u32;
+    }
+    // SAFETY: local_drive supplies a NUL-terminated UTF-16 drive root and
+    // the stack array remains valid for this synchronous Windows API call.
+    unsafe { GetDriveTypeW(root.as_ptr()) }
+}
+
+/// A drive letter alone can be a mapped network share. Only known local
+/// drive types qualify. Unknown, unavailable and remote drives fail closed.
+#[cfg(windows)]
+fn local_drive(path: &Path, query: impl FnOnce([u16; 4]) -> u32) -> bool {
+    use std::path::{Component, Prefix};
+    const REMOVABLE: u32 = 2;
+    const FIXED: u32 = 3;
+    const CDROM: u32 = 5;
+    const RAMDISK: u32 = 6;
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return false;
+    };
+    let Prefix::Disk(letter) = prefix.kind() else {
+        return false;
+    };
+    if !path.is_absolute() || path.components().any(|part| part == Component::ParentDir) {
+        return false;
+    }
+    let root = [letter, b':', b'\\', 0].map(u16::from);
+    matches!(query(root), REMOVABLE | FIXED | CDROM | RAMDISK)
+}
+
+/// Reject UNC, mapped, device and relative paths. Open each component from the root
 /// without following junctions. Keep handles without delete sharing until
 /// the scan finishes so the directories cannot be swapped out mid-read.
 #[cfg(windows)]
 fn local_directory(path: &Path) -> Option<Vec<File>> {
-    use std::{
-        os::windows::fs::OpenOptionsExt,
-        path::{Component, Prefix},
-    };
+    use std::os::windows::fs::OpenOptionsExt;
     const BACKUP_SEMANTICS: u32 = 0x0200_0000;
     const SHARE_READ_WRITE: u32 = 3;
-    let Component::Prefix(prefix) = path.components().next()? else {
-        return None;
-    };
-    if !path.is_absolute() || !matches!(prefix.kind(), Prefix::Disk(_)) {
+    if !local_drive(path, drive_type) {
         return None;
     }
     let parents: Vec<_> = path.ancestors().collect();
@@ -164,7 +193,7 @@ fn local_directory(path: &Path) -> Option<Vec<File>> {
     (path.is_absolute() && meta.is_dir() && !is_link(&meta)).then(Vec::new)
 }
 
-fn read_file(path: &Path, now: u64) -> Option<String> {
+fn read_text(path: &Path) -> Option<String> {
     let meta = fs::symlink_metadata(path).ok()?;
     if !meta.is_file() || is_link(&meta) || meta.len() > BYTE_LIMIT {
         return None;
@@ -187,7 +216,7 @@ fn read_file(path: &Path, now: u64) -> Option<String> {
     if bytes as u64 > BYTE_LIMIT {
         return None;
     }
-    parse(&text, now)
+    Some(text)
 }
 
 #[derive(Deserialize)]
@@ -216,26 +245,38 @@ fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     T::deserialize(input).map(Some)
 }
 
+#[cfg(test)]
 fn parse(text: &str, now: u64) -> Option<String> {
+    status(text, now).ok()
+}
+
+fn status(text: &str, now: u64) -> Result<String, &'static str> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     // Serde also accepts positional arrays for structs; require an object.
     if !text.trim_start().starts_with('{') {
-        return None;
+        return Err("invalid");
     }
-    let plugin: Plugin = serde_json::from_str(text).ok()?;
-    if plugin.version != 1 || !plugin.enabled {
-        return None;
+    let plugin: Plugin = serde_json::from_str(text).map_err(|_| "invalid")?;
+    if plugin.version != 1 {
+        return Err("invalid");
     }
-    let label = display_text(&plugin.label, 16)?;
+    if !plugin.enabled {
+        return Err("sourceOff");
+    }
+    let label = display_text(&plugin.label, 16).ok_or("invalid")?;
     match (plugin.value, plugin.expires_at, plugin.utc_offset_minutes) {
-        (Some(value), expiry, None) if expiry.is_none_or(|end| now < end) => {
-            Some(format!("{label} {}", display_text(&value, 32)?))
+        (Some(value), expiry, None) => {
+            let value = display_text(&value, 32).ok_or("invalid")?;
+            if expiry.is_some_and(|end| now >= end) {
+                return Err("expired");
+            }
+            Ok(format!("{label} {value}"))
         }
         (None, None, Some(offset @ -720..=840)) => {
             let minutes = ((now / 60 % 1440) as i32 + i32::from(offset)).rem_euclid(1440);
-            Some(format!("{label} {:02}:{:02}", minutes / 60, minutes % 60))
+            Ok(format!("{label} {:02}:{:02}", minutes / 60, minutes % 60))
         }
-        _ => None,
+        _ => Err("invalid"),
     }
 }
 

@@ -1,7 +1,15 @@
 use super::Strings;
 
 pub const STRINGS: Strings = Strings {
-    placeholder: "搜索",
+    placeholder: "搜索或输入 > 查看命令",
+    command_names: [
+        "窗口切换",
+        "控制中心",
+        "插件",
+        "工作空间",
+        "通知中心",
+        "Muelle 设置",
+    ],
     indexing: "正在建立索引\u{2026}",
     top_hit: "最佳匹配",
     applications: "应用",

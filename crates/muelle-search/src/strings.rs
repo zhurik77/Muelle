@@ -68,6 +68,8 @@ pub struct Strings {
     pub website: &'static str,
     pub web: &'static str,
     pub quick_search: &'static str,
+    /// Titles in the order of the variants of `commands::Command`.
+    pub command_names: [&'static str; 6],
 
     pub application: &'static str,
     pub press_enter_to_copy: &'static str,
@@ -176,6 +178,12 @@ mod tests {
         use Language::{Ar, Bn, En, Es, Fa, Fr, Hi, Ko, Pt, Ru, Zh};
         for language in [En, Es, Fr, Zh, Hi, Ar, Bn, Pt, Ru, Ko, Fa] {
             let s = for_language(language);
+            assert!(s.placeholder.contains('>'), "{language:?}");
+            for name in s.command_names {
+                assert!(!name.trim().is_empty(), "{language:?}");
+                let pages = crate::commands::matches(name, &s.command_names);
+                assert_eq!(pages[0].title(&s.command_names), name, "{language:?}");
+            }
             for (text, placeholders) in [
                 (s.search_for, &["{text}"][..]),
                 (s.search_site_for, &["{site}", "{text}"]),

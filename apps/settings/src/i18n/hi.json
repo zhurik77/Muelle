@@ -1,4 +1,8 @@
 {
+  "idleNotch": "संगीत के बिना भी बीच का नॉच दिखता है। नियंत्रण केंद्र खोलने के लिए क्लिक करें।",
+  "controlCenter": "नियंत्रण केंद्र",
+  "ultimateKeys": "सभी विंडो · मौजूदा ऐप की विंडो",
+  "pluginCatalog": "प्लगइन सूची",
   "desktopProfiles": "डेस्कटॉप प्रोफ़ाइल",
   "profileClean": "macOS · सादा",
   "profileCleanHint": "बड़े आइकन और सादा मेनू बार",

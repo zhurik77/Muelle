@@ -391,6 +391,12 @@ impl App {
     /// shows it again when it no longer does.
     /// Creates or removes the menu bar to match the settings.
     pub(super) fn apply_menu_bar_setting(&mut self) {
+        if !cfg!(test) {
+            crate::ultimate::sync_shortcuts(
+                self.input,
+                self.config.ultimate && self.config.ultimate_shortcuts,
+            );
+        }
         // Never from tests: it writes the real settings of Claude Code.
         if !cfg!(test) {
             crate::claude::sync_settings(
@@ -404,6 +410,7 @@ impl App {
             notifications: self.config.menu_bar_notifications,
             system_monitor: self.config.menu_bar_system_monitor,
             plugins: self.config.menu_bar_plugins,
+            ultimate: self.config.ultimate,
             circle: self.config.menu_bar_circle,
             circle_menu: self.config.menu_bar_circle_menu,
             icon: self.config.menu_bar_icon,

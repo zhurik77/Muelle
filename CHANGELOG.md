@@ -10,6 +10,11 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- Opt into Muelle Ultimate for a persistent menu bar notch with adaptive
+  metrics, Control Center, notification widgets and a local plugin catalog.
+  FastLLM is an optional read-only plugin.
+- Search and switch windows, save layouts for open windows and type `>`
+  in Search to open desktop panels. Search also converts units.
 - Settings → Windows can keep a single active window open on a second click.
   The existing minimize behavior remains the default.
 - Settings → Appearance offers Clean and Work profiles with session undo.
@@ -18,6 +23,11 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Muelle Ultimate añade una muesca persistente con indicadores adaptables,
+  el centro de control, widgets de notificaciones y un catálogo local.
+  El complemento opcional FastLLM solo lee datos.
+- Busca y cambia de ventana, guarda distribuciones de ventanas abiertas y
+  escribe `>` en la búsqueda para abrir los paneles. También convierte unidades.
 - En Ajustes → Ventanas puedes evitar que un segundo clic minimice la única
   ventana activa. El comportamiento predeterminado se mantiene.
 - En Ajustes → Apariencia puedes elegir los perfiles Simple o Trabajo y

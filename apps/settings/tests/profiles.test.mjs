@@ -16,7 +16,12 @@ for (const name of ["clean", "work"]) {
       "shortcutsFolder", "search", "dockMonitor", "dockPositionByDisplay", "menuBarPlugins",
       "menuBarIconFile", "iconTileColors"]) assert.ok(!(key in patch), key);
     assert.equal(patch.minimizeOnClick, false);
-    assert.equal(patch.clickShowsWindows, false);
+    assert.equal(patch.clickShowsWindows, name === "work");
+    assert.equal(patch.ultimate, true);
+    assert.equal(patch.menuBarIsland, true);
+    assert.equal(patch.menuBarIslandStyle, "notch");
+    assert.equal(patch.menuBarIslandPosition, "center");
+    assert.equal(patch.menuBarNotifications, true);
     assert.equal(patch.menuBarSystemMonitor, name === "work");
     assert.equal(patch.windowPreviews, name === "work" ? "multiple" : "never");
     assert.equal(patch.menuBarIcon, "macos");

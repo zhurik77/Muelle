@@ -1,7 +1,15 @@
 use super::Strings;
 
 pub const STRINGS: Strings = Strings {
-    placeholder: "Rechercher",
+    placeholder: "Rechercher ou saisir > pour les commandes",
+    command_names: [
+        "Changer de fenêtre",
+        "Centre de contrôle",
+        "Extensions",
+        "Espaces",
+        "Centre de notifications",
+        "Réglages de Muelle",
+    ],
     indexing: "Indexation\u{2026}",
     top_hit: "Meilleur résultat",
     applications: "Applications",

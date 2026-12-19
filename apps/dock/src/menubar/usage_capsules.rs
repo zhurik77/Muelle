@@ -366,7 +366,13 @@ impl MenuBar {
             IslandPosition::Center => (width - total) / 2.0,
             IslandPosition::Right | IslandPosition::Auto => room.right - total,
         };
-        let island = (self.triggers_span.width() > 0.0).then_some(self.triggers_span);
+        let island = if self.triggers_span.width() > 0.0 {
+            Some(self.triggers_span)
+        } else if look.widgets.ultimate && look.widgets.island {
+            super::ultimate::notch_in(room, width / 2.0, look.scale, look.monitor.is_some())
+        } else {
+            None
+        };
         let Some(start) = place_beside(total, room, ideal, island, gap) else {
             return Ok(());
         };

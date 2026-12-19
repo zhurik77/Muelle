@@ -1,7 +1,15 @@
 use super::Strings;
 
 pub const STRINGS: Strings = Strings {
-    placeholder: "অনুসন্ধান",
+    placeholder: "খুঁজুন বা কমান্ডের জন্য > লিখুন",
+    command_names: [
+        "উইন্ডো পরিবর্তন",
+        "নিয়ন্ত্রণ কেন্দ্র",
+        "প্লাগইন",
+        "কর্মক্ষেত্র",
+        "বিজ্ঞপ্তি কেন্দ্র",
+        "Muelle সেটিংস",
+    ],
     indexing: "সূচি তৈরি হচ্ছে\u{2026}",
     top_hit: "সেরা ফলাফল",
     applications: "অ্যাপ",

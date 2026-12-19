@@ -850,6 +850,14 @@ pub(super) unsafe extern "system" fn wndproc(
     l: LPARAM,
 ) -> LRESULT {
     match msg {
+        windows::Win32::UI::WindowsAndMessaging::WM_HOTKEY if crate::ultimate::owns(w.0) => {
+            with_app("Ultimate", |app| {
+                if app.config.ultimate && app.config.ultimate_shortcuts {
+                    crate::ultimate::hotkey(w.0, &mut app.tracker);
+                }
+                Ok(())
+            });
+        }
         WM_TIMER if w.0 == super::backdrops::STARTUP_TIMER => {
             with_app(
                 "recuperación inicial del cristal",

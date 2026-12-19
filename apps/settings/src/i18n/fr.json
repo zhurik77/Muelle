@@ -1,4 +1,8 @@
 {
+  "idleNotch": "L’encoche centrale reste visible sans musique. Cliquez dessus pour ouvrir le centre de contrôle.",
+  "controlCenter": "Centre de contrôle",
+  "ultimateKeys": "Toutes les fenêtres · Fenêtres de l’app active",
+  "pluginCatalog": "Catalogue de modules",
   "desktopProfiles": "Profils du bureau",
   "profileClean": "macOS · Épuré",
   "profileCleanHint": "Grandes icônes et barre discrète",

@@ -1,4 +1,8 @@
 {
+  "idleNotch": "يبقى النتوء الأوسط ظاهرًا بدون موسيقى. انقر عليه لفتح مركز التحكم.",
+  "controlCenter": "مركز التحكم",
+  "ultimateKeys": "كل النوافذ · نوافذ التطبيق الحالي",
+  "pluginCatalog": "دليل الإضافات",
   "desktopProfiles": "ملفات سطح المكتب",
   "profileClean": "macOS · بسيط",
   "profileCleanHint": "أيقونات كبيرة وشريط قوائم بسيط",

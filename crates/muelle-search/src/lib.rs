@@ -9,7 +9,9 @@
 
 mod app;
 mod calc;
+mod commands;
 mod contents;
+mod conversions;
 mod dates;
 mod dictionary;
 mod history;

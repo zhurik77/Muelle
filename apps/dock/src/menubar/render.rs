@@ -193,6 +193,8 @@ impl MenuBar {
             layers.InsertAtTop(&fill)?;
         }
 
+        self.menu_hover.prepare(gfx, &layers, look)?;
+
         // `lift` raises an item above the middle of the bar.
         let place = |layers: &windows::UI::Composition::VisualCollection,
                      item: &LabelBrush,
@@ -280,7 +282,9 @@ impl MenuBar {
             left_end += name.width;
         }
 
-        if let Some(lines) = &look.monitor {
+        if !look.widgets.ultimate
+            && let Some(lines) = &look.monitor
+        {
             let brushes = lines
                 .iter()
                 .map(|line| gfx.text_brush_sized(line, scale, MONITOR_FONT, false, ink))
@@ -454,7 +458,9 @@ impl MenuBar {
         }
         // The notification area (antivirus, OneDrive, apps in the background)
         // lives only in the hidden taskbar; this arrow opens its flyout.
-        items.push((symbol(&[(glyph::HIDDEN_ICONS, 1.0)])?, Action::HiddenIcons));
+        let overflow = symbol(&[(glyph::HIDDEN_ICONS, 1.0)])?;
+        let overflow_space = overflow.width + gap;
+        items.push((overflow, Action::HiddenIcons));
         if status.buttons.task_view {
             items.push((symbol(&[(glyph::TASK_VIEW, 1.0)])?, Action::TaskView));
         }
@@ -462,13 +468,24 @@ impl MenuBar {
             items.push((symbol(&[(glyph::WIDGETS, 1.0)])?, Action::Widgets));
         }
         let mut speaker = None;
+        let mut paired_clock = None;
+        let limit = super::ultimate::status_limit(look, width, left_end);
         for (index, (item, action)) in items.iter().enumerate() {
             let zone_right = right;
-            if let Some((_, label)) = battery_label
+            let extra = battery_label
                 .iter()
                 .chain(accessory_labels.iter())
-                .find(|(item_index, _)| *item_index == index)
-            {
+                .find(|(item_index, _)| *item_index == index);
+            let extra_width = extra.map_or(0.0, |(_, label)| label.width + (6.0 * size).round());
+            let reserve = if matches!(action, Action::TrayIcon(_)) {
+                overflow_space
+            } else {
+                0.0
+            };
+            if look.widgets.ultimate && right - item.width - extra_width - reach < limit + reserve {
+                continue;
+            }
+            if let Some((_, label)) = extra {
                 right -= label.width;
                 place(&layers, label, right, 0.0)?;
                 right -= (6.0 * size).round();
@@ -484,6 +501,37 @@ impl MenuBar {
                 self.zones.push((left - reach, zone_right + reach, *action));
             }
             right = left - gap;
+            // A second time zone sits beside the local clock, never at the
+            // expense of Control Center or the privacy indicators.
+            if look.widgets.ultimate
+                && *action == Action::Clock
+                && let Some((clock_index, line)) = look
+                    .plugins
+                    .iter()
+                    .enumerate()
+                    .find(|(_, line)| super::ultimate::clock_label(line))
+            {
+                let label = gfx.text_brush_sized(line, scale, 12.0, false, ink)?;
+                let start = right - label.width;
+                let reserved = items
+                    .iter()
+                    .skip(index + 1)
+                    .take_while(|(_, a)| {
+                        matches!(
+                            a,
+                            Action::QuickSettings | Action::Camera | Action::Microphone
+                        )
+                    })
+                    .map(|(item, _)| item.width + gap)
+                    .sum::<f32>();
+                if start - reserved - reach >= limit {
+                    place(&layers, &label, start, 0.0)?.SetOpacity(0.82)?;
+                    self.zones
+                        .push((start - reach, right + reach, Action::Ultimate("plugins")));
+                    paired_clock = Some(clock_index);
+                    right = start - gap;
+                }
+            }
         }
 
         // From the screen's edge, as macOS's Apple menu, so a flick of the
@@ -532,12 +580,17 @@ impl MenuBar {
             from = span.right;
         }
         gaps.push((from, right));
-        // Respect every measured island and system item first. A partial
-        // status could be misleading, so only place labels that fit whole.
-        for line in &look.plugins {
-            let label = gfx.text_brush_sized(line, scale, 12.0, false, ink)?;
-            if let Some(x) = super::plugins::place_label(&mut gaps, label.width, px(ITEM_GAP)) {
-                place(&layers, &label, x, px(NAME_LIFT))?;
+        if look.widgets.ultimate {
+            self.draw_ultimate(gfx, look, &layers, &mut gaps, paired_clock)?;
+            self.menu_hover.restore(&self.zones)?;
+        } else {
+            // Respect every measured island and system item first. A partial
+            // status could be misleading, so only place labels that fit whole.
+            for line in &look.plugins {
+                let label = gfx.text_brush_sized(line, scale, 12.0, false, ink)?;
+                if let Some(x) = super::plugins::place_label(&mut gaps, label.width, px(ITEM_GAP)) {
+                    place(&layers, &label, x, px(NAME_LIFT))?;
+                }
             }
         }
         self.walk_span = gaps

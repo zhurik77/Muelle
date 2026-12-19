@@ -1,7 +1,15 @@
 use super::Strings;
 
 pub const STRINGS: Strings = Strings {
-    placeholder: "جستجو",
+    placeholder: "جستجو یا تایپ > برای نمایش فرمان‌ها",
+    command_names: [
+        "تعویض پنجره‌ها",
+        "مرکز کنترل",
+        "افزونه‌ها",
+        "فضاهای کاری",
+        "مرکز اعلان‌ها",
+        "تنظیمات Muelle",
+    ],
     indexing: "در حال نمایه‌سازی\u{2026}",
     top_hit: "بهترین نتیجه",
     applications: "برنامه‌ها",

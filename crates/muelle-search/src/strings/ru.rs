@@ -1,7 +1,15 @@
 use super::Strings;
 
 pub const STRINGS: Strings = Strings {
-    placeholder: "Поиск",
+    placeholder: "Поиск или > для команд",
+    command_names: [
+        "Переключение окон",
+        "Пункт управления",
+        "Плагины",
+        "Рабочие пространства",
+        "Центр уведомлений",
+        "Настройки Muelle",
+    ],
     indexing: "Индексация\u{2026}",
     top_hit: "Лучшее совпадение",
     applications: "Приложения",

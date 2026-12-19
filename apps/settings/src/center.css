@@ -1,0 +1,72 @@
+.cc-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 14px 14px 12px;
+  background: linear-gradient(145deg, rgba(247,249,255,.92), rgba(233,237,245,.87));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.4);
+  border-radius: 15px;
+  --cc-surface: rgba(255,255,255,.72);
+  --cc-edge: rgba(255,255,255,.68);
+  --cc-fill: #0874dc;
+}
+@media (prefers-color-scheme: dark) {
+  .cc-panel {
+    background: linear-gradient(145deg, rgba(41,44,52,.92), rgba(23,24,29,.9));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+    --cc-surface: rgba(255,255,255,.085);
+    --cc-edge: rgba(255,255,255,.065);
+    --cc-fill: #59afff;
+  }
+}
+.cc-panel > header, .cc-panel > nav, .cc-network, .cc-plugins,
+.cc-audio > div, .cc-gauges > div > div {display:flex; align-items:center; justify-content:space-between}
+.cc-panel > header {gap:6px; padding: 0 2px 11px 5px}
+.cc-panel h1 {font-size:20px; font-weight:650; letter-spacing:-.4px; flex:1; margin:0}
+.cc-panel > header button, .cc-panel > nav button, .cc-audio button {
+  display:grid; place-items:center; border-radius:50%; min-width:28px; height:28px;
+}
+.cc-panel > header button {background:var(--hover)}
+.cc-panel > header button:hover, .cc-panel > nav button:hover, .cc-audio button:hover {background:var(--track)}
+.cc-panel > nav {padding:3px; border-radius:14px; background:var(--hover); gap:3px; margin-bottom:11px}
+.cc-panel > nav button {flex:1; border-radius:11px; height:33px; color:var(--text-dim)}
+.cc-panel > nav button[aria-pressed=true] {
+  color:var(--cc-fill); background:var(--segment); box-shadow:0 1px 3px #0001;
+}
+.cc-panel > header svg, .cc-panel > nav svg, .cc-control svg {width:19px; height:19px}
+.cc-panel > header svg {width:16px; height:16px}
+.cc-body {flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--track) transparent}
+.cc-control {display:flex; flex-direction:column; gap:11px; padding:2px; font-variant-numeric:tabular-nums}
+.cc-tiles {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px}
+.cc-tiles button, .cc-audio, .cc-readings {
+  border-radius:18px; border:1px solid var(--cc-edge); background:var(--cc-surface);
+  box-shadow: 0 2px 5px rgba(0,0,0,.035);
+}
+.cc-tiles button {display:flex; gap:10px; align-items:center; text-align:left; height:66px; padding:10px; font-weight:600}
+.cc-tiles button:hover {background:color-mix(in srgb, var(--cc-surface) 86%,var(--accent))}
+.cc-tiles i {display:grid; place-items:center; border-radius:50%; background:#0982ee; color:#fff; width:34px; height:34px; flex-shrink:0}
+.cc-tiles [data-action=focus] i {background:#8659d8}
+.cc-tiles [data-action=display] i {background:#596477}
+.cc-tiles [data-action=power] i {background:#228854}
+.cc-tiles [data-action=quick] i {background:#4b6acd}
+.cc-tiles small, .cc-audio small {display:block; font-size:12px; color:var(--text-dim); font-weight:400}
+.cc-audio {order:1; padding:10px 14px}
+.cc-audio > div:first-child button {font-weight:600; padding:0 4px; border-radius:8px}
+.cc-audio input {flex:1; accent-color:var(--accent); margin:0 6px}
+.cc-audio span {color:var(--text-dim)}
+.cc-readings {order:2; padding:16px; display:grid; gap:14px; font-size:12px}
+.cc-gauges, .cc-network {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px}
+.cc-gauges b {font-weight:600; font-size:15px}
+.cc-gauges meter {display:block; margin-top:5px; width:100%; height:12px}
+.cc-gauges meter::-webkit-meter-bar {background:var(--track); border:0}
+.cc-gauges meter::-webkit-meter-optimum-value {background:var(--accent)}
+.cc-gauges > div + div meter::-webkit-meter-optimum-value {background:#9e76dc}
+.cc-network span {color:var(--text-dim)}
+.cc-network b {display:block; margin-top:2px; white-space:nowrap; color:var(--text); font-size:14px; font-weight:550}
+.cc-plugins {flex-wrap:wrap; gap:7px; padding-top:11px; border-top:1px solid var(--line); font-weight:600}
+.cc-plugins span {max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+@media (prefers-reduced-motion:no-preference) {
+  .cc-body {animation:cc-show .14s ease-out}
+  .cc-panel > nav button, .cc-tiles button {transition:background .12s}
+  @keyframes cc-show {from{opacity:0; transform:translateY(-3px)}}
+}

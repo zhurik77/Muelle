@@ -5,16 +5,18 @@ use std::time::SystemTime;
 
 use muelle_config::{SearchConfig, SearchKeyword};
 
-use crate::calc;
 use crate::contents;
 use crate::dictionary::Definition;
 use crate::history::History;
 use crate::strings::Strings;
+use crate::{calc, commands, conversions};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     App,
     Setting,
+    /// An internal page, never a path for the shell to open.
+    Command(commands::Command),
     Folder,
     File,
     Calculator,
@@ -102,6 +104,7 @@ impl Entry {
         match self.kind {
             Kind::App => strings.application.into(),
             Kind::Setting => strings.system_settings.into(),
+            Kind::Command(command) => format!("Muelle  ·  >{}", command.keyword()),
             Kind::Folder | Kind::File => match self.target.rfind('\\') {
                 Some(i) => self.target[..i].to_string(),
                 None => self.target.clone(),
@@ -429,6 +432,8 @@ const SECTIONS: [(Kind, usize); 4] = [
 #[derive(Debug, PartialEq, Eq)]
 pub enum Query<'a> {
     Empty,
+    /// `>` lists local Muelle actions. The text never leaves this process.
+    Command(&'a str),
     /// `define word`
     Define(&'a str),
     /// `in:words`, searching only inside files.
@@ -446,6 +451,8 @@ impl<'a> Query<'a> {
         };
         if text.is_empty() {
             Query::Empty
+        } else if let Some(rest) = after(">") {
+            Query::Command(rest)
         } else if let Some(rest) = after("in:") {
             Query::Contents(rest)
         } else if let Some(word) = after("define ") {
@@ -479,7 +486,10 @@ impl<'a> Query<'a> {
             // Short words match nearly everything, and sums and web addresses
             // are not meant as file searches.
             Query::General(text)
-                if inline && calc::evaluate(text).is_none() && as_url(text).is_none() =>
+                if inline
+                    && calc::evaluate(text).is_none()
+                    && conversions::convert(text).is_none()
+                    && as_url(text).is_none() =>
             {
                 (text, 3)
             }
@@ -604,6 +614,7 @@ pub fn search(
 ) -> Vec<Row> {
     match Query::parse(input) {
         Query::Empty => Vec::new(),
+        Query::Command(text) => command_results(text, extras),
         Query::Define(word) => definition_results(word, config, extras),
         Query::Contents(text) => content_results(text, extras),
         Query::General(text) => {
@@ -620,6 +631,27 @@ pub fn search(
             rows
         }
     }
+}
+
+fn command_results(text: &str, extras: &Extras) -> Vec<Row> {
+    let strings = extras.strings;
+    let titles = &strings.command_names;
+    let commands = commands::matches(text, titles);
+    if commands.is_empty() {
+        return vec![notice(
+            strings.quick_search,
+            strings.no_results.replace("{text}", text),
+            strings.placeholder,
+        )];
+    }
+    commands
+        .into_iter()
+        .take(extras.max_rows)
+        .map(|command| {
+            let entry = Entry::new(Kind::Command(command), command.title(titles), "");
+            row(strings.quick_search, entry)
+        })
+        .collect()
 }
 
 #[inline]
@@ -750,9 +782,11 @@ fn general_results<'a>(
         rows.extend(keyword_row(text, &config.keywords, strings));
     }
     if config.show_calculator
-        && let Some(value) = calc::evaluate(text)
+        && let Some(answer) = calc::evaluate(text).map(calc::format).or_else(|| {
+            conversions::convert(text)
+                .map(|(value, unit)| format!("{} {unit}", calc::format(value)))
+        })
     {
-        let answer = calc::format(value);
         rows.push(row(
             strings.calculator,
             Entry::new(Kind::Calculator, format!("= {answer}"), answer),
@@ -987,6 +1021,60 @@ mod tests {
                 }],
             }],
         }
+    }
+
+    #[test]
+    fn command_mode_is_local_only_and_independent_of_normal_search() {
+        let history = History::default();
+        let entries = [Entry::new(Kind::App, "Windows", "win.exe")];
+        let rows = search("  >  ", &entries, &history, &settings());
+        assert_eq!(rows.len(), 6);
+        assert!(
+            rows.iter().all(
+                |row| matches!(row.entry.kind, Kind::Command(_)) && row.entry.target.is_empty()
+            )
+        );
+        for query in [">окна", ">windows", ">  Switch"] {
+            let rows = search(query, &entries, &history, &settings());
+            assert_eq!(
+                rows[0].entry.kind,
+                Kind::Command(commands::Command::Windows)
+            );
+            assert!(Query::parse(query).word().is_none());
+            assert!(Query::parse(query).content_search(true).is_none());
+        }
+        let unknown = search("> cmd.exe", &entries, &history, &settings());
+        assert_eq!(unknown.len(), 1);
+        assert_eq!(unknown[0].entry.kind, Kind::Notice);
+        assert_eq!(
+            search("Windows", &entries, &history, &settings())[0]
+                .entry
+                .kind,
+            Kind::App
+        );
+    }
+
+    #[test]
+    fn conversions_use_the_calculator_copy_path_and_respect_its_setting() {
+        let history = History::default();
+        let input = "1,5 км в м";
+        assert!(Query::parse(input).content_search(true).is_none());
+        let rows = search(input, [], &history, &settings());
+        assert_eq!(rows[0].entry.kind, Kind::Calculator);
+        assert_eq!(rows[0].entry.target, "1500 m");
+        let disabled = SearchConfig {
+            show_calculator: false,
+            ..settings()
+        };
+        assert!(
+            search(input, [], &history, &disabled)
+                .iter()
+                .all(|row| row.entry.kind != Kind::Calculator)
+        );
+        assert_eq!(
+            search("6 * 7", [], &history, &settings())[0].entry.target,
+            "42"
+        );
     }
 
     #[test]

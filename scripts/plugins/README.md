@@ -54,5 +54,13 @@ a CI client can write a status after a build.
 - Stage updates in a temporary file with a different extension in the same
   folder and rename it over the target as in [free-space.mjs](free-space.mjs).
   The visible bar checks about every five seconds. It considers the first
-  64 directory entries and takes up to three valid, enabled, unexpired files
-  in ASCII filename order. Available space can limit what fits on screen.
+  64 directory entries. Up to three valid, enabled, unexpired labels can
+  appear. The optional [FastLLM plugin](fastllm/README.md) gets the first
+  slot when its data is available. The rest follow ASCII filename order.
+  Available space can limit what fits on screen.
+
+Open **Appearance → Muelle Ultimate → Plugin catalog** to pause a label or
+add a clock. A pause is stored in the separate `.catalog` directory and
+survives a producer replacing its JSON file. The menu bar's master switch
+can pause all labels. A producer's own `enabled: false` remains in effect
+even after a user turns the label back on in the catalog.
