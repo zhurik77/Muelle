@@ -1,4 +1,5 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { CREDIT, PRODUCT } from "./brand";
 import type { Appearance, DockDensity, DockPosition, DockWidget, GenieSpeed, IslandStyle, PlayerStyle, UsageGauge, WeatherStyle, WindowPreviews } from "./config";
 export { MascotPreview } from "./MascotPreview";
 import claudeLogo from "./assets/usage/claude.svg";
@@ -6,6 +7,16 @@ import codexLogo from "./assets/usage/codex.svg";
 import downloadsIcon from "./assets/icons/downloads.webp";
 import explorerIcon from "./assets/icons/file-explorer.webp";
 import trashIcon from "./assets/icons/recycle-bin.webp";
+
+export function ProductMark({ version }: { version?: string }) {
+  return <div className="product-mark" dir="ltr">
+    <img alt="" src="/docktempo.svg" draggable={false} />
+    <div>
+      <strong>{PRODUCT}{version && <span className="product-version">v{version}</span>}</strong>
+      <span className="product-credit">{CREDIT}</span>
+    </div>
+  </div>;
+}
 
 const PATHS = {
   size: <><rect x="3" y="9" width="6" height="6" rx="1.5" /><rect x="13" y="5" width="9" height="14" rx="2" /></>,

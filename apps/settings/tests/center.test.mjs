@@ -15,7 +15,7 @@ const load=runInThisContext("(function(require,module,exports){" + code + "\n})"
 load((id) => id.startsWith(".") || id.startsWith("@tauri") ? {} : require(id),mod,mod.exports);
 const { isPage, networkName, level, ControlTiles } = mod.exports;
 test("the notch is separate from the center tabs and accepts only known routes",()=>{
-  for (const target of ["nook","nook-files"]) {
+  for (const target of ["nook","nook-files","nook-media"]) {
     assert.equal(isPage(target),false);
     assert.equal(mod.exports.isNook(target),true);
   }
@@ -90,6 +90,7 @@ function fixture(t) {
     "./i18n":{resolveLanguage:lang=>lang},
     "./NotificationCenter":{NotificationCenter:"news"},
     "./Nook":{Nook:"nook"},
+    "./brand":{PRODUCT:"DockTempo",CREDIT:"Powered by MacUniverse IT"},
     "./NookModules":{addNookFiles:async paths=>{calls.push(["shelf",paths]);return true;}},
     "@tauri-apps/api/webview":{getCurrentWebview:()=>({onDragDropEvent:async cb=>{
       handlers.drop=cb;
@@ -144,6 +145,10 @@ test("the shelf opens on request, leaving the notch asks the host to resize",asy
   handlers.page({payload:"nook-files"});
   const panel=find(n=>n.type==="nook");
   assert.ok(panel.filesRequest>0);
+  handlers.page({payload:"nook-media"});
+  const music=find(n=>n.type==="nook");
+  assert.ok(music.musicRequest>0);
+  assert.equal(music.filesRequest,0);
   await panel.go("windows");
   assert.deepEqual(calls.at(-1),["open_center",{page:"windows"}]);
   handlers.page({payload:"control"});

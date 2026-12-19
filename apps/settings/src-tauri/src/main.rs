@@ -16,6 +16,7 @@ mod notices;
 mod plugins;
 mod search;
 mod spaces;
+mod spectrum;
 mod wallpapers;
 mod weather;
 mod weather_cities;
@@ -271,6 +272,16 @@ async fn open_repository() -> Result<(), String> {
     .map_err(|error| error.to_string())?
 }
 
+#[tauri::command]
+async fn open_fork() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        launcher::open("https://github.com/zhurik77/Muelle/tree/codex/docktempo")
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 /// A small data URI, never a path or screenshot of the user's desktop.
 #[tauri::command]
 async fn wallpaper_preview(window: tauri::WebviewWindow) -> Option<String> {
@@ -399,6 +410,7 @@ async fn update_in_background(app: AppHandle) {
     // and installing must not close it under them.
     let window_opened = || !app.webview_windows().is_empty();
     if let Some(update) = found.filter(|_| !window_opened())
+        && matches!(muelle_config::load(&muelle_config::default_path()), Ok(Some(c)) if c.check_updates && c.auto_update)
         && let Err(error) = update.download_and_install(|_, _| {}, || {}).await
     {
         eprintln!("muelle-settings: actualización: {error}");
@@ -496,6 +508,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PendingUpdate::default())
         .manage(center::Panel::default())
+        .manage(spectrum::Spectrum::default())
         .manage(navigation::Navigation::new(
             env::args().any(|arg| arg == navigation::WEATHER_ARG),
         ))
@@ -530,6 +543,7 @@ fn main() {
             install_update,
             open_release_notes,
             open_repository,
+            open_fork,
             plugins::open_plugins,
             plugins::add_clock_plugin,
             mission::open_mission_control,
@@ -540,6 +554,7 @@ fn main() {
             center::center_snapshot,
             center::center_action,
             nook::nook_media,
+            spectrum::spectrum_frame,
             nook::nook_validate,
             nook::nook_copy,
             nook::nook_reveal,

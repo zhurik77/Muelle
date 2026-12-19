@@ -408,6 +408,7 @@ impl App {
             island_style: self.config.menu_bar_island_style,
             island_hover_expand: self.config.menu_bar_island_hover_expand,
             music_visualizer: self.config.menu_bar_music_visualizer,
+            audio_spectrum: self.config.audio_spectrum,
             notifications: self.config.menu_bar_notifications,
             system_monitor: self.config.menu_bar_system_monitor,
             plugins: self.config.menu_bar_plugins,

@@ -134,7 +134,7 @@ fn caption(affinity: Option<u32>, read: impl FnOnce() -> String) -> (bool, Strin
 }
 
 fn is_panel(app_id: &str, title: &str) -> bool {
-    title == "Muelle Ultimate"
+    matches!(title, "Muelle Ultimate" | "DockTempo")
         && Path::new(app_id)
             .file_name()
             .is_some_and(|name| name.eq_ignore_ascii_case("muelle-settings.exe"))

@@ -20,6 +20,24 @@ fn bounds() -> RECT {
 }
 
 #[test]
+fn music_can_replace_the_idle_nook_but_usage_is_never_a_file_target() {
+    let hits = [
+        IslandHit {
+            bounds: (810., 0., 960., 35.),
+            action: IslandAction::Toggle(Island::Music),
+        },
+        IslandHit {
+            bounds: (960., 0., 1080., 35.),
+            action: IslandAction::Toggle(Island::Usage),
+        },
+    ];
+    let music = music_notch(bounds(), &hits);
+    assert!(inside(music, &POINTL { x: -975, y: -280 }));
+    assert!(!inside(music, &POINTL { x: -950, y: -280 }));
+    assert!(music_notch(bounds(), &hits[1..]).is_none());
+}
+
+#[test]
 fn only_the_rendered_nook_opens_on_the_correct_screen() {
     let other = [(700., 900., Action::Ultimate("control"))];
     assert!(notch(bounds(), &other).is_none());
@@ -115,7 +133,7 @@ fn registration_is_released_before_destroying_the_bar() -> Result<()> {
     let registration = Registration::new(hwnd)?;
     assert!(Registration::new(hwnd).is_err());
     let zone = registration.zone.clone();
-    registration.update(bounds(), &[(902., 1018., Action::Ultimate("nook"))]);
+    registration.update(bounds(), &[(902., 1018., Action::Ultimate("nook"))], &[]);
     assert!(zone.get().is_some());
     drop(registration);
     assert!(zone.get().is_none());

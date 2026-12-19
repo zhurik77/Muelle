@@ -10,6 +10,7 @@ import "./plugin-catalog.css";
 import "./spaces.css";
 import "./nook.css";
 import "./nook-modules.css";
+import "./spectrum.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

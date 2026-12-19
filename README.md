@@ -1,3 +1,42 @@
+# DockTempo
+
+**Powered by MacUniverse IT** · [Source branch](https://github.com/zhurik77/Muelle/tree/codex/docktempo) · [MIT](LICENSE)
+
+<img src="apps/settings/public/docktempo.svg" width="104" alt="DockTempo audio bars">
+
+DockTempo is an independent Windows desktop experience built on the
+[Muelle](https://github.com/crafter-station/Muelle) project by Muelle contributors.
+It brings the Dock, a searchable window overview and a live music panel together.
+This branch retains the original license, technical installation identity and
+settings directory so existing users can upgrade in place. Installing it updates
+an existing Muelle installation. Save your profile before switching builds.
+
+<img src="assets/brand/docktempo-player.png" width="570" alt="DockTempo player in Russian, displaying test levels">
+
+*Player preview with simulated track data and spectrum levels.*
+
+### Try the music panel
+
+1. Enable the interactive notch in Settings. In the menu bar settings, enable
+   the system audio spectrum. To see the compact animation, also turn on
+   the music player and its visualizer.
+2. Click the music island to open the player. Shift-click keeps access to the
+   original player. The music tab also works from the idle notch.
+3. Switch between bars, a wave and a mirrored display. Expand it to see
+   all 24 frequency bands. The compact view combines adjacent pairs.
+
+The spectrum reads the default Windows output mix with WASAPI loopback.
+This includes other apps and calls on that device. Audio stays in memory on
+the PC. Only 24 levels reach the panel. There is no microphone, audio file,
+cloud transfer or change to the sound. Protected content can appear silent.
+Spectrum analysis is opt-in. The smaller legacy meter still works independently.
+
+Upstream release checks point to Muelle. Automatic installation defaults to
+off in DockTempo. Installing an upstream release replaces this build.
+For extension authors see the [plugin guide](scripts/plugins/README.md).
+
+## About the upstream project
+
 <div align="center">
   
 <img width="50%" height="617" alt="77b5777d-673c-4f5a-86d0-add3f9eb9087" src="https://github.com/user-attachments/assets/f35f4e8a-b0e3-404a-9f08-52dc8670ccde" />

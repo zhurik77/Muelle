@@ -177,15 +177,6 @@
 }
 .nm-silent svg { width: 46px; height: 46px; color: #ff758e; margin-bottom: 7px; }
 .nm-silent span { font-size: 13px; color: #c1bdc3; }
-.nm-bars { display: flex; align-items: center; height: 14px; gap: 2px; }
-.nm-bars i { width: 2px; height: 10px; border-radius: 2px; background: currentColor; }
-.nm-bars i:nth-child(2) { height: 14px; animation-delay: -.3s; }
-.nm-bars i:nth-child(3) { height: 8px; animation-delay: -.55s; }
-.nm-bars i:nth-child(4) { height: 12px; animation-delay: -.15s; }
-@media (prefers-reduced-motion: no-preference) {
-  .nm-bars i { animation: nm-signal .63s ease-in-out infinite alternate; }
-  @keyframes nm-signal { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
-}
 @media (max-width: 460px) {
   .nm-controls { gap: 7px; }
   .nm-track > b { font-size: 16px; }

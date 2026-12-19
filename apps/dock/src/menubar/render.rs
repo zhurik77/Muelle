@@ -682,7 +682,12 @@ impl MenuBar {
             ..screen
         };
         if let Some(drag) = &self.nook_drag {
-            drag.update(self.bounds, &self.zones);
+            let music = if look.widgets.ultimate && look.widgets.nook && !self.holds_notice() {
+                self.island_hits.as_slice()
+            } else {
+                &[]
+            };
+            drag.update(self.bounds, &self.zones, music);
         }
         self.scale = scale;
         let clickable_height = if self.panel_span.width() > 0.0 {

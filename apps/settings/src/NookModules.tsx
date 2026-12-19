@@ -253,7 +253,7 @@ export function NookMedia({ru}:Props) {
           <Glyph name="music"/>}
       </div>
       <div className="nm-track">
-        <small>{track.playing && <span className="nm-bars" aria-hidden="true"><i/><i/><i/><i/></span>}{status}</small>
+        <small>{status}</small>
         <b dir="auto">{track.title || (ru?"Без названия":"Untitled")}</b>
         <span dir="auto">{track.artist}</span>
         <div className="nm-controls">

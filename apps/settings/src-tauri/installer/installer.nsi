@@ -40,6 +40,8 @@ ${StrLoc}
 
 !define MANUFACTURER "{{manufacturer}}"
 !define PRODUCTNAME "{{product_name}}"
+; Keep PRODUCTNAME stable for upgrades, per-user paths, signing and registry keys.
+!define DISPLAYNAME "DockTempo"
 !define VERSION "{{version}}"
 !define VERSIONWITHBUILD "{{version_with_build}}"
 !define HOMEPAGE "{{homepage}}"
@@ -78,8 +80,8 @@ Var NoShortcutMode
 Var WixMode
 Var OldMainBinaryName
 
-Name "${PRODUCTNAME}"
-BrandingText "${COPYRIGHT}"
+Name "${DISPLAYNAME}"
+BrandingText "Powered by MacUniverse IT"
 OutFile "${OUTFILE}"
 
 ; We don't actually use this value as default install path,
@@ -91,7 +93,8 @@ InstallDir "${PLACEHOLDER_INSTALL_DIR}"
 VIProductVersion "${VERSIONWITHBUILD}"
 VIAddVersionKey "ProductName" "${PRODUCTNAME}"
 VIAddVersionKey "CompanyName" "${MANUFACTURER}"
-VIAddVersionKey "FileDescription" "${PRODUCTNAME}"
+VIAddVersionKey "FileDescription" "${DISPLAYNAME} Setup"
+VIAddVersionKey "Comments" "Powered by MacUniverse IT"
 VIAddVersionKey "LegalCopyright" "${COPYRIGHT}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
@@ -701,7 +704,7 @@ Section Install
     !insertmacro NSIS_HOOK_PREINSTALL
   !endif
 
-  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${DISPLAYNAME}"
 
   ; Copy main executable
   File "${MAINBINARYSRCPATH}"
@@ -757,7 +760,7 @@ Section Install
   WriteRegStr SHCTX "${UNINSTKEY}" "MainBinaryName" "${MAINBINARYNAME}.exe"
 
   ; Registry information for add/remove programs
-  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "${PRODUCTNAME}"
+  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "${DISPLAYNAME}"
   WriteRegStr SHCTX "${UNINSTKEY}" "DisplayIcon" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\""
   WriteRegStr SHCTX "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr SHCTX "${UNINSTKEY}" "Publisher" "${MANUFACTURER}"
@@ -781,12 +784,12 @@ Section Install
   !insertmacro MUI_STARTMENU_WRITE_BEGIN Application
     Call CreateOrUpdateStartMenuShortcut
   !insertmacro MUI_STARTMENU_WRITE_END
+  ; Keep a user-created desktop shortcut, without creating one on an upgrade.
+  Call MigrateDesktopShortcut
 
   ; Refresh Windows Explorer and Search icon caches after install or upgrade
   ; so updated multi-resolution icons appear crisp immediately (SHCNE_ASSOCCHANGED).
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
-
-  ; Muelle: no desktop shortcut; the app lives in the Start menu and the dock.
 
   !ifmacrodef NSIS_HOOK_POSTINSTALL
     !insertmacro NSIS_HOOK_POSTINSTALL
@@ -839,13 +842,28 @@ Function un.onInit
   ${EndIf}
 FunctionEnd
 
+!macro DockTempoRemoveLink path
+  !insertmacro IsShortcutTarget "${path}" "$INSTDIR\${MAINBINARYNAME}.exe"
+  Pop $0
+  ${If} $0 = 1
+    !insertmacro UnpinShortcut "${path}"
+    Delete "${path}"
+    StrCpy $R0 1
+  ${EndIf}
+!macroend
+
+!macro DockTempoRemoveLinks folder
+  !insertmacro DockTempoRemoveLink "${folder}\${DISPLAYNAME}.lnk"
+  !insertmacro DockTempoRemoveLink "${folder}\${PRODUCTNAME}.lnk"
+!macroend
+
 Section Uninstall
 
   !ifmacrodef NSIS_HOOK_PREUNINSTALL
     !insertmacro NSIS_HOOK_PREUNINSTALL
   !endif
 
-  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${DISPLAYNAME}"
 
   ; Delete the app directory and its content from disk
   ; Copy main executable
@@ -889,29 +907,17 @@ Section Uninstall
   ${If} $UpdateMode <> 1
     !insertmacro DeleteAppUserModelId
 
-    ; Remove start menu shortcut
+    ; Both spellings can exist if a collision prevented migration.
     !insertmacro MUI_STARTMENU_GETFOLDER Application $AppStartMenuFolder
-    !insertmacro IsShortcutTarget "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    Pop $0
-    ${If} $0 = 1
-      !insertmacro UnpinShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
-      Delete "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
-      RMDir "$SMPROGRAMS\$AppStartMenuFolder"
+    ${If} $AppStartMenuFolder != ""
+      StrCpy $R0 0
+      !insertmacro DockTempoRemoveLinks "$SMPROGRAMS\$AppStartMenuFolder"
+      ${If} $R0 = 1
+        RMDir "$SMPROGRAMS\$AppStartMenuFolder"
+      ${EndIf}
     ${EndIf}
-    !insertmacro IsShortcutTarget "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    Pop $0
-    ${If} $0 = 1
-      !insertmacro UnpinShortcut "$SMPROGRAMS\${PRODUCTNAME}.lnk"
-      Delete "$SMPROGRAMS\${PRODUCTNAME}.lnk"
-    ${EndIf}
-
-    ; Remove desktop shortcuts
-    !insertmacro IsShortcutTarget "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    Pop $0
-    ${If} $0 = 1
-      !insertmacro UnpinShortcut "$DESKTOP\${PRODUCTNAME}.lnk"
-      Delete "$DESKTOP\${PRODUCTNAME}.lnk"
-    ${EndIf}
+    !insertmacro DockTempoRemoveLinks "$SMPROGRAMS"
+    !insertmacro DockTempoRemoveLinks "$DESKTOP"
   ${EndIf}
 
   ; Remove registry information for add/remove programs
@@ -977,67 +983,74 @@ Function un.SkipIfPassive
   ${IfThen} $PassiveMode = 1  ${|} Abort ${|}
 FunctionEnd
 
-Function CreateOrUpdateStartMenuShortcut
-  ; We used to use product name as MAINBINARYNAME
-  ; migrate old shortcuts to target the new MAINBINARYNAME
-  StrCpy $R0 0
-
-  !insertmacro IsShortcutTarget "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\$OldMainBinaryName"
-  Pop $0
-  ${If} $0 = 1
-    !insertmacro SetShortcutTarget "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+; Rename only an owned link in place. A rename keeps its arguments, icon
+; and AppUserModelID. Never replace an unrelated file at the destination.
+; R0 suppresses creating a second link on a collision or a failed rename.
+!macro DockTempoMigrateLink folder
+  ${If} ${FileExists} "${folder}\${DISPLAYNAME}.lnk"
     StrCpy $R0 1
-  ${EndIf}
-
-  !insertmacro IsShortcutTarget "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$INSTDIR\$OldMainBinaryName"
-  Pop $0
-  ${If} $0 = 1
-    !insertmacro SetShortcutTarget "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    StrCpy $R0 1
-  ${EndIf}
-
-  ${If} $R0 = 1
-    Return
-  ${EndIf}
-
-  ; Skip creating shortcut if in update mode or no shortcut mode
-  ; but always create if migrating from wix
-  ${If} $WixMode = 0
-    ${If} $UpdateMode = 1
-    ${OrIf} $NoShortcutMode = 1
-      Return
+  ${ElseIf} ${FileExists} "${folder}\${PRODUCTNAME}.lnk"
+    !insertmacro IsShortcutTarget "${folder}\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+    Pop $0
+    ; Some old installers named the binary differently. After /UPDATE its
+    ; registry value may already have been removed, so check the live name first.
+    ${If} $0 != 1
+    ${AndIf} $OldMainBinaryName != ""
+    ${AndIf} $OldMainBinaryName != "${MAINBINARYNAME}.exe"
+      !insertmacro IsShortcutTarget "${folder}\${PRODUCTNAME}.lnk" "$INSTDIR\$OldMainBinaryName"
+      Pop $0
+      ${If} $0 = 1
+        !insertmacro SetShortcutTarget "${folder}\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+        !insertmacro IsShortcutTarget "${folder}\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+        Pop $0
+      ${EndIf}
+    ${EndIf}
+    ${If} $0 = 1
+      StrCpy $R0 1
+      Rename "${folder}\${PRODUCTNAME}.lnk" "${folder}\${DISPLAYNAME}.lnk"
+      ${If} ${Errors}
+        DetailPrint "Existing shortcut kept in place."
+        ClearErrors
+      ${EndIf}
     ${EndIf}
   ${EndIf}
+!macroend
 
+!macro DockTempoCreateLink folder
+  ${If} $R0 = 0
+    ${If} $WixMode = 0
+      ${If} $UpdateMode = 1
+      ${OrIf} $NoShortcutMode = 1
+        Return
+      ${EndIf}
+    ${EndIf}
+    ${IfNot} ${FileExists} "${folder}\${DISPLAYNAME}.lnk"
+      CreateDirectory "${folder}"
+      CreateShortcut "${folder}\${DISPLAYNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+      !insertmacro SetLnkAppUserModelId "${folder}\${DISPLAYNAME}.lnk"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+Function CreateOrUpdateStartMenuShortcut
+  StrCpy $R0 0
   !if "${STARTMENUFOLDER}" != ""
-    CreateDirectory "$SMPROGRAMS\$AppStartMenuFolder"
-    CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    !insertmacro SetLnkAppUserModelId "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+    !insertmacro DockTempoMigrateLink "$SMPROGRAMS\$AppStartMenuFolder"
+  !endif
+  !insertmacro DockTempoMigrateLink "$SMPROGRAMS"
+  !if "${STARTMENUFOLDER}" != ""
+    !insertmacro DockTempoCreateLink "$SMPROGRAMS\$AppStartMenuFolder"
   !else
-    CreateShortcut "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    !insertmacro SetLnkAppUserModelId "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+    !insertmacro DockTempoCreateLink "$SMPROGRAMS"
   !endif
 FunctionEnd
 
+Function MigrateDesktopShortcut
+  StrCpy $R0 0
+  !insertmacro DockTempoMigrateLink "$DESKTOP"
+FunctionEnd
+
 Function CreateOrUpdateDesktopShortcut
-  ; We used to use product name as MAINBINARYNAME
-  ; migrate old shortcuts to target the new MAINBINARYNAME
-  !insertmacro IsShortcutTarget "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\$OldMainBinaryName"
-  Pop $0
-  ${If} $0 = 1
-    !insertmacro SetShortcutTarget "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    Return
-  ${EndIf}
-
-  ; Skip creating shortcut if in update mode or no shortcut mode
-  ; but always create if migrating from wix
-  ${If} $WixMode = 0
-    ${If} $UpdateMode = 1
-    ${OrIf} $NoShortcutMode = 1
-      Return
-    ${EndIf}
-  ${EndIf}
-
-  CreateShortcut "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-  !insertmacro SetLnkAppUserModelId "$DESKTOP\${PRODUCTNAME}.lnk"
+  Call MigrateDesktopShortcut
+  !insertmacro DockTempoCreateLink "$DESKTOP"
 FunctionEnd

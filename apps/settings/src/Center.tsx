@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Nook } from "./Nook";
+import { CREDIT, PRODUCT } from "./brand";
 import { addNookFiles } from "./NookModules";
 import { useEffect, useRef, useState } from "react";
 import { loadConfig, logError } from "./config";
@@ -13,8 +14,8 @@ import { PluginCatalog } from "./PluginCatalog";
 
 const pages = ["control","notifications","windows","spaces","plugins"] as const;
 type Page = typeof pages[number];
-export function isNook(target: unknown): target is "nook" | "nook-files" {
-  return target === "nook" || target === "nook-files";
+export function isNook(target: unknown): target is "nook" | "nook-files" | "nook-media" {
+  return target === "nook" || target === "nook-files" || target === "nook-media";
 }
 export function isPage(v: unknown): v is Page {
   return typeof v === "string" && pages.some(p => p === v);
@@ -149,6 +150,7 @@ export function Center() {
   const [page,setPage]=useState<Page|null>(null);
   const [nook,setNook]=useState(false);
   const [filesRequest,requestFiles]=useState(0);
+  const [musicRequest,requestMusic]=useState(0);
   const [dragging,setDragging]=useState(false);
   const [revision,refresh]=useState(0);
   const [ru,setRu]=useState(false);
@@ -160,6 +162,8 @@ export function Center() {
       setNook(isNook(target));
       setPage(isPage(target)?target:null);
       requestFiles(n=>target==="nook-files"?n+1:0);
+      requestMusic(n=>target==="nook-media"?n+1:0);
+      setDragging(false);
       refresh(n=>n+1);
     };
     const subscription=listen<string>("center-page",({payload})=>{
@@ -198,6 +202,7 @@ export function Center() {
       setDragging(payload.type==="enter" || payload.type==="over");
       if(payload.type!=="drop") return;
       requestFiles(n=>n+1);
+      requestMusic(0);
       setFailed(false);
       void addNookFiles(payload.paths).catch(()=>{if(live)setFailed(true);});
     });
@@ -208,7 +213,7 @@ export function Center() {
     };
   },[nook]);
   if(nook) return <>
-    <Nook ru={ru} close={close} filesRequest={filesRequest}
+    <Nook ru={ru} close={close} filesRequest={filesRequest} musicRequest={musicRequest}
       go={page=>invoke("open_center",{page}).catch(()=>setFailed(true))}/>
     {dragging && <div className="nook-drop">{ru?"Добавить на полку":"Add to shelf"}</div>}
     {failed && <button className="nook-error" onClick={()=>setFailed(false)}>
@@ -216,10 +221,13 @@ export function Center() {
   </>;
   const names=ru?["Пункт управления","Центр уведомлений","Окна","Пространства","Плагины"]
     :["Control Center","Notification Center","Windows","Spaces","Plugins"];
-  const settings=ru?"Настройки Muelle":"Muelle Settings";
+  const settings=ru?"Настройки "+PRODUCT:PRODUCT+" Settings";
   return <main className="cc-panel">
     <header data-tauri-drag-region="">
-      <h1 data-tauri-drag-region="">{page?names[pages.indexOf(page)]:"Muelle Ultimate"}</h1>
+      <div className="cc-heading" data-tauri-drag-region="">
+        <h1 data-tauri-drag-region="">{page?names[pages.indexOf(page)]:PRODUCT}</h1>
+        <small data-tauri-drag-region="">{PRODUCT} · {CREDIT}</small>
+      </div>
       <button title={settings} aria-label={settings}
         onClick={()=>invoke("open_center",{page:"settings"}).catch(()=>setFailed(true))}><Icon name="settings"/></button>
       <button aria-label={ru?"Закрыть":"Close"} onClick={close}><Icon name="close"/></button>

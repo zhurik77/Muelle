@@ -19,6 +19,8 @@ fn nook_is_centered_on_the_selected_monitor() {
     assert!((2 * x + w + 1600).abs() <= 1);
     assert!(y >= -870 && y + h <= -60);
     assert!(valid("nook"));
+    assert!(valid("nook-media"));
+    assert!(!valid("nook-media?file=unsafe"));
 }
 
 #[test]

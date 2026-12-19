@@ -280,6 +280,16 @@ fn the_system_monitor_is_off_unless_chosen() -> Result<(), serde_json::Error> {
 }
 
 #[test]
+fn spectrum_is_an_explicit_output_only_opt_in() -> Result<(), serde_json::Error> {
+    let existing: Config = serde_json::from_str(r#"{"menuBarMusicVisualizer":true}"#)?;
+    assert!(!existing.audio_spectrum);
+    let chosen: Config = serde_json::from_str(r#"{"audioSpectrum":true}"#)?;
+    assert!(chosen.audio_spectrum);
+    assert_eq!(serde_json::to_value(chosen)?["audioSpectrum"], true);
+    Ok(())
+}
+
+#[test]
 fn the_music_visualizer_is_on_by_default_and_preserves_saved_choice()
 -> Result<(), serde_json::Error> {
     assert!(Config::default().menu_bar_music_visualizer);

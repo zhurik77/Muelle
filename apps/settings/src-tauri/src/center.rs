@@ -18,6 +18,7 @@ fn valid(page: &str) -> bool {
             | "settings"
             | "nook"
             | "nook-files"
+            | "nook-media"
     )
 }
 
@@ -77,9 +78,9 @@ fn show(app: &AppHandle, page: &str, point: Option<(i32, i32)>) -> Result<(), St
             .ok_or("Missing Settings")?
             .clone();
         config.label = "center".into();
-        config.title = "Muelle Ultimate".into();
+        config.title = "DockTempo".into();
         config.center = false;
-        let nook = matches!(page, "nook" | "nook-files");
+        let nook = matches!(page, "nook" | "nook-files" | "nook-media");
         config.width = if nook { 570. } else { 420. };
         config.height = if nook { 334. } else { 630. };
         config.focus = page != "nook-files";
@@ -97,7 +98,7 @@ fn show(app: &AppHandle, page: &str, point: Option<(i32, i32)>) -> Result<(), St
         .and_then(|(x, y)| system::monitor_at(POINT { x, y }))
         .or_else(system::primary_monitor)
     {
-        let (x, y, w, h) = if matches!(page, "nook" | "nook-files") {
+        let (x, y, w, h) = if matches!(page, "nook" | "nook-files" | "nook-media") {
             nook_bounds(&screen)
         } else {
             bounds(&screen)

@@ -206,7 +206,7 @@ function EventList({ ru, alerts, notices, now }: WidgetProps & { alerts: Alert[]
     offline: "Network disconnected", airplane: "Airplane mode enabled", local: "Wi-Fi has no internet access",
   };
   const local = alerts.map(({ id, at, value }) => ({
-    id, at, app: "Muelle", body: "",
+    id, at, app: "DockTempo", body: "",
     title: value == null ? names[id] : names[id] + " · " + Math.round(value) + (id === "plugins" ? "" : "%"),
   }));
   const rows = [...local, ...(notices ?? [])]
@@ -214,7 +214,7 @@ function EventList({ ru, alerts, notices, now }: WidgetProps & { alerts: Alert[]
     .sort((a, b) => b.at - a.at);
   if (!rows.length) return <div className="nc-empty">
     {notices ? (ru ? "Нет новых уведомлений" : "No new notifications")
-      : (ru ? "Нет предупреждений Muelle" : "No Muelle alerts")}
+      : (ru ? "Нет предупреждений DockTempo" : "No DockTempo alerts")}
     {notices === null && <small>{ru ? "Сообщения приложений доступны в Windows" : "View app messages in Windows"}</small>}
   </div>;
   return <div className="nc-events">
@@ -228,7 +228,7 @@ function EventList({ ru, alerts, notices, now }: WidgetProps & { alerts: Alert[]
           <time dateTime={date.toISOString()}>
             {today ? "" : date.toLocaleDateString(locale(ru), { month: "short", day: "numeric" }) + " · "}{time(date)}
           </time>
-          <button type="button" aria-label={ru ? "Скрыть в Muelle" : "Hide in Muelle"}
+          <button type="button" aria-label={ru ? "Скрыть в DockTempo" : "Hide in DockTempo"}
             onClick={() => setHidden(ids => [...ids.slice(-39), key])}>×</button>
         </div>
         <b dir="auto">{row.title}</b>

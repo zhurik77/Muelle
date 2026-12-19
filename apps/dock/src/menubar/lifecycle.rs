@@ -211,6 +211,7 @@ impl MenuBar {
             library_covers: (0, std::array::from_fn(|_| None)),
             music_bars: Vec::new(),
             music_meter: None,
+            spectrum: None,
             cover: None,
             popup_cover: None,
             volume_drag: None,
@@ -901,6 +902,7 @@ impl Drop for MenuBar {
         self.nook_drag = None;
         self.plugins.stop();
         self.music_meter = None;
+        self.spectrum = None;
         self.tray_registry = None;
         self.tray = None;
         self.keyboard = None;

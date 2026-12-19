@@ -156,6 +156,8 @@ pub struct Config {
     /// Animated audio equalizer bars next to the track title in the menu bar island.
     /// On by default; can be disabled in settings.
     pub menu_bar_music_visualizer: bool,
+    /// Opt in to local WASAPI render loopback for the frequency spectrum.
+    pub audio_spectrum: bool,
     /// Always show the music island in the menu bar backed by the PC's local
     /// music library (playback + searchable list), even when no external media
     /// session is active.
@@ -584,6 +586,7 @@ impl Default for Config {
             ai_usage: true,
             menu_bar_music: true,
             menu_bar_music_visualizer: true,
+            audio_spectrum: false,
             menu_bar_local_music: true,
             menu_bar_music_folder: None,
             menu_bar_island_style: IslandStyle::Notch,
@@ -647,7 +650,7 @@ impl Default for Config {
             mascot_always_visible: true,
             mascot_break_reminder: false,
             check_updates: true,
-            auto_update: true,
+            auto_update: false,
             language: Language::Auto,
             appearance: Appearance::Auto,
             menu_bar_appearance: None,

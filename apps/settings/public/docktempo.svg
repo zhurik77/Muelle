@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="name">
+  <title id="name">DockTempo</title>
+  <defs>
+    <path id="tile" d="M512 56C732 56 824 56 896 128S968 292 968 512 968 824 896 896 732 968 512 968 200 968 128 896 56 732 56 512 56 200 128 128 292 56 512 56Z"/>
+    <linearGradient id="night" x2=".28" y2="1">
+      <stop stop-color="#1f2c48"/>
+      <stop offset=".48" stop-color="#0b1329"/>
+      <stop offset="1" stop-color="#040815"/>
+    </linearGradient>
+    <radialGradient id="sea" cx="0" cy=".35" r=".7">
+      <stop stop-color="#18e5ff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#18e5ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violet" cx=".89" cy=".79" r=".61">
+      <stop stop-color="#6c45ff" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#5555ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".3" y2="1">
+      <stop stop-color="#eaffff" stop-opacity=".64"/>
+      <stop offset=".33" stop-color="#c1f3ff" stop-opacity=".19"/>
+      <stop offset=".68" stop-color="#8998ff" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#c6bcff" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="spectrum" gradientUnits="userSpaceOnUse" x1="222" y1="444" x2="797" y2="570">
+      <stop stop-color="#4cffd4"/>
+      <stop offset=".24" stop-color="#17e5ff"/>
+      <stop offset=".49" stop-color="#449fff"/>
+      <stop offset=".74" stop-color="#896fff"/>
+      <stop offset="1" stop-color="#d295ff"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".64"/>
+      <stop offset=".28" stop-color="#fff" stop-opacity=".12"/>
+      <stop offset=".46" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".83" stop-color="#3c16c2" stop-opacity=".085"/>
+      <stop offset=".94" stop-color="#fff" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".24"/>
+    </linearGradient>
+    <filter id="soft" x="-.4" y="-.4" width="1.8" height="1.8" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="51"/>
+    </filter>
+    <filter id="shadow" x="-.3" y="-.3" width="1.6" height="1.6">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+    <g id="mark">
+      <rect x="239" y="215" width="90" height="594" rx="45"/>
+      <rect x="360" y="211" width="90" height="152" rx="45"/>
+      <rect x="360" y="661" width="90" height="152" rx="45"/>
+      <rect x="481" y="228" width="90" height="173" rx="45"/>
+      <rect x="481" y="623" width="90" height="173" rx="45"/>
+      <rect x="602" y="278" width="90" height="468" rx="45"/>
+      <rect x="723" y="373" width="90" height="278" rx="45"/>
+    </g>
+  </defs>
+
+  <use href="#tile" y="10" filter="url(#shadow)" opacity=".29"/>
+  <use href="#tile" fill="url(#night)"/>
+  <use href="#tile" fill="url(#sea)"/>
+  <use href="#tile" fill="url(#violet)" stroke="url(#rim)" stroke-width="5"/>
+
+  <use href="#mark" fill="url(#spectrum)" filter="url(#soft)" opacity=".43"/>
+  <use href="#mark" y="15" filter="url(#shadow)" opacity=".6"/>
+  <use href="#mark" y="7" fill="url(#spectrum)" opacity=".42"/>
+  <use href="#mark" fill="url(#spectrum)"/>
+  <use href="#mark" fill="url(#glass)" stroke="url(#rim)" stroke-width="4"/>
+</svg>

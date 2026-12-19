@@ -10,6 +10,10 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- DockTempo by MacUniverse IT adds an optional 24-band local output
+  spectrum, three display styles, a compact 12-bar music indicator and
+  a direct shortcut to the media tab. The installer includes attribution.
+  Upstream automatic updates default to off for new profiles.
 - Mission Control adds live window previews, search, keyboard navigation and
   Windows virtual desktop switching and creation.
 - Configure the interactive notch with media, a file shelf, notes and a
@@ -28,6 +32,10 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- DockTempo de MacUniverse IT incorpora un espectro opcional de 24 bandas
+  de la salida de audio local, tres estilos y un indicador compacto de 12
+  barras. Incluye atribución en el instalador. Los perfiles nuevos dejan
+  desactivada la instalación automática de actualizaciones de Muelle.
 - Mission Control añade vistas previas en vivo, búsqueda, navegación por
   teclado y la opción de cambiar de escritorio virtual o crear uno.
 - Personaliza la muesca con música, archivos, notas y temporizador.

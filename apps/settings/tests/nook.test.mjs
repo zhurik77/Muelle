@@ -15,7 +15,9 @@ const { code } = await transformWithEsbuild(readFileSync(file, "utf8"), file, {
 const load = runInThisContext("(function(require,module,exports){" + code + "\n})", { filename: file });
 function instance(mocks = {}) {
   const mod = { exports: {} };
-  const imports = { "./NookModules": { NookFiles: "files", NookMedia: "media" }, ...mocks };
+  const imports = { "./NookModules": { NookFiles: "files", NookMedia: "media" },
+    "./brand":{PRODUCT:"DockTempo",CREDIT:"Powered by MacUniverse IT"},
+    "./Spectrum":{Spectrum:"spectrum"}, ...mocks };
   load(id => imports[id] ?? require(id), mod, mod.exports);
   return mod.exports;
 }
@@ -78,9 +80,9 @@ function* elements(node) {
   }
 }
 
-function fixture(t, { ru = false, fail = false, initial = null } = {}) {
+function fixture(t, { ru = false, fail = false, initial = null, files=0, music=0 } = {}) {
   const actions = [], states = [], effects = [], cleanups = [];
-  let i, tree, interval, data = initial, request = 0;
+  let i, tree, interval, data = initial, request = files;
   const saved = globalThis.window;
   globalThis.window = {
     localStorage: {
@@ -113,7 +115,7 @@ function fixture(t, { ru = false, fail = false, initial = null } = {}) {
   const last = [];
   function render() {
     i = effects.length = 0;
-    tree = [...elements(Nook({ ...props, filesRequest: request }))];
+    tree = [...elements(Nook({ ...props, filesRequest: request, musicRequest:music }))];
     effects.forEach(({ effect, deps }, n) => {
       if (last[n] && deps?.every((d, j) => Object.is(d, last[n][j]))) return;
       last[n] = deps;
@@ -122,6 +124,7 @@ function fixture(t, { ru = false, fail = false, initial = null } = {}) {
     });
   }
   render();
+  const firstRender=tree;
   const find = match => {
     render();
     const item = tree.find(match);
@@ -129,7 +132,7 @@ function fixture(t, { ru = false, fail = false, initial = null } = {}) {
     return item.props;
   };
   return {
-    actions, find, data: () => parsePrefs(data),
+    actions, find, firstRender, data: () => parsePrefs(data),
     click(label) {
       const item = find(n => n.props["aria-label"] === label || n.props.children === label);
       assert.ok(!item.disabled);
@@ -139,6 +142,17 @@ function fixture(t, { ru = false, fail = false, initial = null } = {}) {
     tick() { interval(); },
   };
 }
+
+test("native file hover never mounts the remembered spectrum, even on first paint",t=>{
+  const ui=fixture(t,{initial:JSON.stringify({active:"media"}),files:1});
+  assert.ok(ui.firstRender.some(n=>n.type==="files"));
+  assert.ok(!ui.firstRender.some(n=>n.type==="spectrum"));
+});
+test("native media route opens the spectrum without changing a saved tab",t=>{
+  const ui=fixture(t,{music:1});
+  assert.ok(ui.firstRender.some(n=>n.type==="spectrum"));
+  assert.equal(ui.data().active,"home");
+});
 
 test("the shelf routes local actions and keeps drafts, clocks and layouts between visits", async t => {
   const ui = fixture(t);

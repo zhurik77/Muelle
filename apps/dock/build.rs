@@ -48,7 +48,8 @@ fn main() {
     resources.set_icon("../../assets/brand/muelle.ico");
     // Code signing checks that every signed file names the same product.
     resources.set("ProductName", "Muelle");
-    resources.set("FileDescription", "Muelle dock");
+    resources.set("FileDescription", "DockTempo");
+    resources.set("Comments", "Powered by MacUniverse IT");
     // Complete publisher details: unsigned programs with blank ones are what
     // antivirus heuristics distrust most (issue #82).
     resources.set("CompanyName", "Muelle");

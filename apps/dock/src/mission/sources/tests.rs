@@ -42,6 +42,7 @@ fn non_layered_windows_and_unicode_titles_are_supported() {
 fn only_the_floating_settings_panel_is_a_helper() {
     let app = r"C:\Programs\Muelle\muelle-settings.exe";
     assert!(is_panel(app, "Muelle Ultimate"));
+    assert!(is_panel(app, "DockTempo"));
     assert!(!is_panel(app, "Muelle"));
     assert!(!is_panel(r"C:\Editor.exe", "Muelle Ultimate"));
 }

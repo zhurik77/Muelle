@@ -22,6 +22,8 @@
 .cc-panel > header, .cc-panel > nav, .cc-network, .cc-plugins,
 .cc-audio > div, .cc-gauges > div > div {display:flex; align-items:center; justify-content:space-between}
 .cc-panel > header {gap:6px; padding: 0 2px 11px 5px}
+.cc-heading {flex:1; min-width:0}
+.cc-heading small {color:var(--text-dim); font-size:11px; display:block; margin-top:1px}
 .cc-panel h1 {font-size:20px; font-weight:650; letter-spacing:-.4px; flex:1; margin:0}
 .cc-panel > header button, .cc-panel > nav button, .cc-audio button {
   display:grid; place-items:center; border-radius:50%; min-width:28px; height:28px;

@@ -285,6 +285,8 @@ pub struct MenuBarWidgets {
     pub island_hover_expand: bool,
     /// Recent output levels in the compact music trigger (`Config::menu_bar_music_visualizer`).
     pub music_visualizer: bool,
+    /// Use the optional output spectrum in place of four recent peaks.
+    pub audio_spectrum: bool,
     /// The notification bell at the right end (`Config::menu_bar_notifications`).
     pub notifications: bool,
     /// CPU, memory and network speed (`Config::menu_bar_system_monitor`).
@@ -335,6 +337,7 @@ impl Default for MenuBarWidgets {
             island_style: IslandStyle::Notch,
             island_hover_expand: false,
             music_visualizer: false,
+            audio_spectrum: false,
             notifications: false,
             system_monitor: false,
             plugins: false,
@@ -939,9 +942,10 @@ pub struct MenuBar {
     /// Since when the player has shown no track while the bar still shows
     /// its last one (see `TRACK_GAP`).
     track_gone_since: Option<Instant>,
-    /// "Show what is playing": off, nothing listens to media sessions.
     music_bars: Vec<ShapeVisual>,
     music_meter: Option<muelle_shell::audio_meter::Watch>,
+    spectrum: Option<music_visualizer::Spectrum>,
+    /// "Show what is playing": off, nothing listens to media sessions.
     media_enabled: bool,
     local_music_enabled: bool,
     local_music_folder: Option<String>,

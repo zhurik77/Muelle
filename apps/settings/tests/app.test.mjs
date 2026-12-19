@@ -25,6 +25,7 @@ for (const file of readdirSync(source).filter((name) => /\.tsx?$/.test(name))) {
 const texts = Object.fromEntries(["en", "es", "fr", "zh", "hi", "ar", "bn", "pt", "ru", "ko", "fa"].map((language) => [
   language, JSON.parse(readFileSync(path.join(source, "i18n", `${language}.json`), "utf8")),
 ]));
+const PRODUCT = "Test Desktop";
 const base = {
   language: "en", menuBar: true, smartHide: false,
   iconSize: 48, magnifiedSize: 77,
@@ -86,6 +87,7 @@ function fixture(section = "menubar", config = {}, save = async () => { }, galle
     setTheme(theme) { this.themes.push(theme); return Promise.resolve(); },
   };
   const mocks = {
+    "./brand": { PRODUCT, CREDIT: "Powered by MacUniverse IT" },
     "@tauri-apps/api/app": { getVersion: async () => "0.1.26" },
     "@tauri-apps/api/event": {
       listen: async (event, callback) => {
@@ -105,6 +107,8 @@ function fixture(section = "menubar", config = {}, save = async () => { }, galle
           case "get_config": return { ...loaded };
           case "open_mission_control": return galleryNative.mission?.(args);
           case "open_center": return galleryNative.panel?.(args);
+          case "open_repository":
+          case "open_fork": return galleryNative.openSource?.(command, args);
           case "log_frontend_error": return galleryNative.logs?.push(args);
           case "settings_target": { const target = settingsTarget; settingsTarget = null; return target; }
           case "get_autostart": return false;
@@ -227,11 +231,61 @@ test("switching desktop profiles uses one save each and undo returns to the cust
 
 test("Ultimate can be used without registering switcher shortcuts", async () => {
   const view = fixture("appearance", { ultimate: false, ultimateShortcuts: true });
-  view.change("Muelle Ultimate", true);
+  view.change(PRODUCT, true);
   view.change(texts.en.ultimateKeyboard, false);
   await view.advance(40);
   assert.equal(view.calls.at(-1).ultimate, true);
   assert.equal(view.calls.at(-1).ultimateShortcuts, false);
+});
+
+test("the product appears in Settings and About while upstream and fork links stay separate", async () => {
+  const opened = [];
+  const t = texts.ru;
+  for (const ultimate of [true, false]) {
+    const root = fixture("dock", { language: "ru", ultimate }).render();
+    const header = [...elements(root)].find(node => node.type === "header");
+    const html = renderToStaticMarkup(header);
+    assert.ok(html.includes(t.dock));
+    assert.ok(html.includes(PRODUCT));
+    assert.ok(html.includes("Powered by MacUniverse IT"));
+    assert.ok(html.includes("/docktempo.svg"));
+  }
+  const view = fixture("system", { language: "ru" }, undefined, {
+    openSource: (command, args) => opened.push([command, args]),
+  });
+  const cleanup = await view.mount();
+  try {
+    const html = renderToStaticMarkup(view.body());
+    assert.ok(html.includes(t.about));
+    assert.ok(html.includes(PRODUCT));
+    assert.ok(html.includes("Powered by MacUniverse IT"));
+    assert.ok(html.includes("v0.1.26"));
+    assert.ok(html.includes("crafter-station/Muelle"));
+    assert.ok(renderToStaticMarkup(view.render()).includes(t.githubTitle));
+    assert.deepEqual(opened, []);
+    view.button(t.forkGitHub);
+    await settle();
+    view.button("crafter-station/Muelle");
+    await settle();
+    assert.deepEqual(opened, [["open_fork", undefined], ["open_repository", undefined]]);
+    assert.deepEqual(view.calls, []);
+  } finally { cleanup(); }
+});
+
+test("a failed About link shows a localized error and stays retryable", async () => {
+  let blocked = true;
+  const view = fixture("system", {}, undefined, {
+    openSource: () => { if (blocked) throw new Error("local path"); },
+  });
+  view.button(texts.en.forkGitHub);
+  await settle();
+  const error = renderToStaticMarkup(view.body());
+  assert.ok(error.includes(texts.en.githubError));
+  assert.ok(!error.includes("local path"));
+  blocked = false;
+  view.button(texts.en.forkGitHub);
+  await settle();
+  assert.ok(!renderToStaticMarkup(view.body()).includes(texts.en.githubError));
 });
 
 test("Mission Control shortcut has a separate preference and inherits the master switch", async () => {
@@ -761,7 +815,7 @@ test("retired Windows status-item overrides expose no controls and create no sav
       texts[language].menuBarMusic, texts[language].aiUsage,
       texts[language].accessoryBattery, texts[language].menuBarSystemMonitor,
       texts[language].menuBarNotifications, texts[language].menuBarAllDisplays,
-      texts[language].menuBarDimInactive,
+      texts[language].menuBarDimInactive, texts[language].audioSpectrum,
       texts[language].menuBarLocalMusic, texts[language].menuBarPlugins,
       texts[language].menuBarCircle, texts[language].menuBarCircleMenu]);
       const island = fixture("island", {
@@ -1001,6 +1055,35 @@ test("the player design and the merged island show only where they apply, and ea
       assert.deepEqual(view.calls.at(-1), patch);
     }
   } finally { unmount(); }
+});
+
+test("the local output spectrum is opt-in and independent of playback and native visualizer settings", async () => {
+  for (const menuBarMusic of [false, true]) {
+    const t = texts.ru;
+    const view = fixture("menubar", { language: "ru", menuBarMusic, menuBarMusicVisualizer: false });
+    const spectrum = () => [...elements(view.body())].find(node => node.props.label === t.audioSpectrum && "checked" in node.props);
+    assert.ok(t.audioSpectrum && t.audioSpectrumHint);
+    const row = [...elements(view.body())].find(node => node.props.label === t.audioSpectrum && "open" in node.props);
+    assert.equal(row.props.open, true, "visible even if the native player is disabled");
+    assert.equal(spectrum().props.checked, false);
+    const html = renderToStaticMarkup(view.body());
+    assert.ok(html.includes(t.audioSpectrumHint));
+    assert.match(t.audioSpectrumHint, /микрофон/i);
+    assert.match(t.audioSpectrumHint, /не записыва/i);
+    assert.deepEqual(view.calls, []);
+    for (const audioSpectrum of [true, false]) {
+      view.change(t.audioSpectrum, audioSpectrum);
+      await view.advance(40);
+      assert.deepEqual(view.calls.at(-1), { audioSpectrum });
+      assert.equal(spectrum().props.checked, audioSpectrum);
+    }
+  }
+  const t = texts.en;
+  const view = fixture("island", { menuBarMusic: true, audioSpectrum: true, menuBarMusicVisualizer: true });
+  assert.ok(renderToStaticMarkup(view.body()).includes(t.musicVisualizerSpectrumHint));
+  view.change(t.musicVisualizer, false);
+  await view.advance(40);
+  assert.deepEqual(view.calls, [{ menuBarMusicVisualizer: false }]);
 });
 
 test("music visualizer previews only the equalizer bars and follows the toggle", () => {

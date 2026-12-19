@@ -5,7 +5,8 @@ fn main() {
     // on muelle.exe, are what antivirus heuristics expect (issue #82), and
     // code signing checks that every signed file names the same product.
     resources.set("ProductName", "Muelle");
-    resources.set("FileDescription", "Muelle genie minimize hook");
+    resources.set("FileDescription", "DockTempo Genie minimize hook");
+    resources.set("Comments", "Powered by MacUniverse IT");
     resources.set("CompanyName", "Muelle");
     resources.set("LegalCopyright", "Copyright (c) 2026 Muelle contributors");
     resources.set("OriginalFilename", "muelle_hook.dll");

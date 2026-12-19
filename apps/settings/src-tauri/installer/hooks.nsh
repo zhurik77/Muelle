@@ -67,7 +67,7 @@
     Push "$APPDATA\Muelle"
     Call MuelleApplyPrivacyPreferences
     ${If} ${Errors}
-      Abort "Could not save privacy preferences. Muelle has not been started."
+      Abort "Could not save privacy preferences. DockTempo has not been started."
     ${EndIf}
   ${EndIf}
   ; Updates keep whatever the user chose in Settings.
@@ -82,7 +82,7 @@
   !insertmacro MUELLE_STOP_DOCK
   ${If} $MuelleTaskbarRestored <> 1
     SetErrorLevel 2
-    Abort "Windows taskbar restoration could not be verified. Uninstall stopped before removing Muelle or recovery data. Retry when Explorer is responding."
+    Abort "Windows taskbar restoration could not be verified. Uninstall stopped before removing DockTempo or recovery data. Retry when Explorer is responding."
   ${EndIf}
   ; Removes the logon task (and an older Run entry), which would otherwise
   ; keep pointing at the deleted muelle.exe. Updates keep it.

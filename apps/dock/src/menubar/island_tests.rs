@@ -32,6 +32,7 @@ fn native_music_levels_update_existing_bars_without_rebuilding() -> Result<()> {
                 10.0,
                 28.0 * scale,
                 true,
+                false,
             )?;
             assert_eq!(layers.Count()?, 4);
             for _ in 0..100 {
@@ -45,6 +46,27 @@ fn native_music_levels_update_existing_bars_without_rebuilding() -> Result<()> {
             for bar in &bars {
                 assert_eq!(bar.Scale()?.Y, 0.2);
             }
+            let fft = island::draw_music_visualizer(
+                &gfx,
+                &layers,
+                IslandGeometry {
+                    left: 0.,
+                    top: 0.,
+                    width: 214. * scale,
+                    scale,
+                    light,
+                },
+                40.,
+                28. * scale,
+                true,
+                true,
+            )?;
+            assert_eq!(fft.len(), 12);
+            music_visualizer::paint_spectrum(&fft, [255; 12])?;
+            assert_eq!(fft[11].Scale()?.Y, 1.);
+            music_visualizer::paint_spectrum(&fft, [0; 12])?;
+            assert!(fft[11].Scale()?.Y <= 0.2);
+            assert_eq!(layers.Count()?, 16);
         }
     }
     Ok(())
@@ -2049,14 +2071,19 @@ fn native_bubble_player_draws_visualizer_bars_only_when_enabled() -> Result<()> 
     track.playing = true;
     for scale in [1.0, 1.25, 1.5, 2.0] {
         let px = |v: f32| (v * scale).round();
-        for enabled in [false, true] {
+        for (enabled, spectrum, count) in [(false, false, 0), (true, false, 4), (true, true, 12)] {
             let label =
                 gfx.text_brush_fitted(&track.title, scale, 11.5, true, Ink::Light, px(100.0))?;
             let prepared = island::BubbleMusic {
                 artwork_size: px(18.0),
                 label,
                 width: px(BUBBLE_MUSIC_WIDTH),
-                visualizer_room: if enabled { px(22.0) } else { 0.0 },
+                visualizer_room: if enabled {
+                    music_visualizer::compact::Layout::new(scale, spectrum).room()
+                } else {
+                    0.0
+                },
+                spectrum,
             };
             let root = gfx.compositor.CreateContainerVisual()?;
             let layers = root.Children()?;
@@ -2076,8 +2103,12 @@ fn native_bubble_player_draws_visualizer_bars_only_when_enabled() -> Result<()> 
                 &prepared,
                 None,
             )?;
-            assert_eq!(bars.len(), if enabled { 4 } else { 0 });
-            if enabled {
+            assert_eq!(bars.len(), count);
+            if spectrum {
+                music_visualizer::paint_spectrum(&bars, [255; 12])?;
+                assert_eq!(bars[11].Scale()?.Y, 1.);
+                assert!(bars[11].Offset()?.X + bars[11].Size()?.X <= prepared.width - px(8.));
+            } else if enabled {
                 music_visualizer::paint_levels(&bars, [4, 16, 24, 32])?;
                 assert!((bars[3].Scale()?.Y - 1.0).abs() < 0.0001);
             }

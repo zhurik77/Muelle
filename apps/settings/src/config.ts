@@ -184,8 +184,10 @@ export interface Config {
   menuBarSmartHide?: boolean;
   aiUsage: boolean;
   menuBarMusic: boolean;
-  /** Recent default-output levels beside the track title; enabled by default, without PCM capture. */
+  /** Show the native player's bars independently of the audio analysis mode. */
   menuBarMusicVisualizer?: boolean;
+  /** Opt in to local frequency analysis of system output for the notch and media bars. */
+  audioSpectrum: boolean;
   /** Always keep the music island visible backed by the PC's local music library. */
   menuBarLocalMusic?: boolean;
   /** Optional custom folder for local music; null uses the Windows Music folder. */
@@ -357,6 +359,7 @@ export const openReleaseNotes = (url: string) =>
   invoke<void>("open_release_notes", { url });
 /** Fixed project URL, opened only when the user asks. */
 export const openRepository = () => invoke<void>("open_repository");
+export const openFork = () => invoke<void>("open_fork");
 export const openPlugins = () => invoke<void>("open_plugins");
 export const addClockPlugin = () => invoke<boolean>("add_clock_plugin");
 /** Version, Windows build, displays and settings without location or user name. */

@@ -1,5 +1,5 @@
 //! Reveal the file shelf on a file drag. Only the shelf can receive files.
-use super::Action;
+use super::{Action, Island, IslandAction, IslandHit};
 use std::{cell::Cell, rc::Rc};
 use windows::{
     Win32::{
@@ -32,8 +32,9 @@ impl Registration {
         Ok(Self { hwnd, zone })
     }
 
-    pub(super) fn update(&self, bounds: RECT, zones: &[(f32, f32, Action)]) {
-        self.zone.set(notch(bounds, zones));
+    pub(super) fn update(&self, bounds: RECT, zones: &[(f32, f32, Action)], music: &[IslandHit]) {
+        self.zone
+            .set(notch(bounds, zones).or_else(|| music_notch(bounds, music)));
     }
 }
 
@@ -55,6 +56,19 @@ fn notch(bounds: RECT, zones: &[(f32, f32, Action)]) -> Option<RECT> {
         left: bounds.left + left.ceil() as i32,
         right: bounds.left + right.ceil() as i32,
         ..bounds
+    })
+}
+
+fn music_notch(bounds: RECT, hits: &[IslandHit]) -> Option<RECT> {
+    let hit = hits
+        .iter()
+        .find(|hit| matches!(hit.action, IslandAction::Toggle(Island::Music)))?;
+    let (left, top, right, bottom) = hit.bounds;
+    Some(RECT {
+        left: bounds.left + left.ceil() as i32,
+        right: bounds.left + right.ceil() as i32,
+        top: bounds.top + top.ceil() as i32,
+        bottom: bounds.bottom.min(bounds.top + bottom.ceil() as i32),
     })
 }
 

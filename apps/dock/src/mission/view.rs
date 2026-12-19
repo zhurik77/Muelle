@@ -64,6 +64,26 @@ impl Overview {
 
     fn strip(&mut self) {
         let c = &self.canvas;
+        if let Some((_, first)) = self.view.desks.first()
+            && first.x > c.px(235.)
+        {
+            let logo = Rect {
+                x: c.px(18.),
+                y: first.y + first.h / 2 - c.px(25.),
+                w: c.px(196.),
+                h: c.px(26.),
+            };
+            c.text("DockTempo", logo, 2, WHITE);
+            c.text(
+                "Powered by MacUniverse IT",
+                Rect {
+                    y: logo.y + logo.h,
+                    ..logo
+                },
+                0,
+                DIM,
+            );
+        }
         let mut frames = Vec::new();
         for &(index, r) in &self.view.desks {
             let current = index == self.desktops.current;

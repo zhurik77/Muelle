@@ -14,7 +14,9 @@ use windows::Win32::{
     Foundation::{HWND, POINT, RECT, SYSTEMTIME},
     System::SystemInformation::GetLocalTime,
     UI::{
-        Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent},
+        Input::KeyboardAndMouse::{
+            GetKeyState, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_SHIFT,
+        },
         WindowsAndMessaging::{KillTimer, SetTimer},
     },
 };
@@ -99,8 +101,11 @@ impl MenuBar {
             .audio
             .as_ref()
             .is_some_and(AudioWatch::take_default_changed);
-        if route_changed && let Some(meter) = &self.music_meter {
-            meter.rebind();
+        if route_changed {
+            self.spectrum = None;
+            if let Some(meter) = &self.music_meter {
+                meter.rebind();
+            }
         }
         if route_changed
             && self.accessories_enabled
@@ -275,8 +280,7 @@ impl MenuBar {
                 IslandAction::Notice(button) => return self.press_notice(gfx, button),
                 IslandAction::Toggle(_) if self.holds_notice() => return Ok(()),
                 IslandAction::Toggle(island) => {
-                    self.panel = toggle_panel(self.panel, island);
-                    if self.panel == Some(Island::Music)
+                    let library = island == Island::Music
                         && self.local_music_enabled
                         && self
                             .look
@@ -286,8 +290,24 @@ impl MenuBar {
                                 track.player == media::LOCAL_PLAYER_ID
                                     && !track.playing
                                     && track.timeline.is_none()
-                            })
+                            });
+                    // Shift keeps the original player and library accessible,
+                    // including when hover expansion is disabled.
+                    if island == Island::Music
+                        && opens_nook_media(
+                            self.widgets.ultimate,
+                            self.widgets.nook,
+                            library,
+                            // SAFETY: Read the modifier accompanying this click.
+                            unsafe { GetKeyState(i32::from(VK_SHIFT.0)) < 0 },
+                        )
                     {
+                        self.dismiss_island(gfx)?;
+                        crate::ultimate::open("nook-media");
+                        return Ok(());
+                    }
+                    self.panel = toggle_panel(self.panel, island);
+                    if self.panel == Some(Island::Music) && library {
                         self.library_open = true;
                         self.library_scroll = 0.0;
                     }
@@ -1139,9 +1159,22 @@ fn should_poll_input(shown: bool, is_mirror: bool, has_indicator: bool) -> bool 
     shown && !is_mirror && has_indicator
 }
 
+fn opens_nook_media(ultimate: bool, nook: bool, library: bool, shift: bool) -> bool {
+    ultimate && nook && !library && !shift
+}
+
 #[cfg(test)]
 mod input_timer_tests {
-    use super::should_poll_input;
+    use super::{opens_nook_media, should_poll_input};
+
+    #[test]
+    fn music_click_retains_shift_player_and_empty_local_library() {
+        assert!(opens_nook_media(true, true, false, false));
+        assert!(!opens_nook_media(true, true, true, false));
+        assert!(!opens_nook_media(true, true, false, true));
+        assert!(!opens_nook_media(false, true, false, false));
+        assert!(!opens_nook_media(true, false, false, false));
+    }
 
     #[test]
     fn polls_only_on_visible_primary_bar_when_language_indicator_is_shown() {

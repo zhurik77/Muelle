@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PRODUCT } from "./brand";
 import {
   type Appearance,
   type Config,
@@ -43,6 +44,7 @@ import {
   logError,
   takeSettingsTarget,
   openReleaseNotes,
+  openFork,
   openRepository,
   addClockPlugin,
   openPlugins,
@@ -57,7 +59,7 @@ import { Card, FeatureTile, FeatureTiles, Row, Segmented, Select, Slider, SubRow
 import {
   AccessoriesTilePreview, DisplaysTilePreview, DockClockPreview, DockDensityPreview, DockItemPreview, DockPreview, dockWidgets, HidingPreview, HoverPreview,
   IslandPreview, MascotPreview, MenuIconPreview, MonitorTilePreview, MusicTilePreview, MusicVisualizerPreview, NotificationsTilePreview, PlayerStylePreview, SettingIcon,
-  SpeedPreview, ThemePreview, UsageGaugePreview, UsageTilePreview, IconStylePreview, TintSwatches,
+  ProductMark, SpeedPreview, ThemePreview, UsageGaugePreview, UsageTilePreview, IconStylePreview, TintSwatches,
 } from "./visuals";
 import { type SectionId, SectionIcon } from "./icons";
 import { SearchSection } from "./SearchSection";
@@ -109,7 +111,7 @@ export function App() {
   const [updateState, setUpdateState] = useState<UpdateState>({ kind: "checking" });
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [snapshot, setSnapshot] = useState<ProfileSnapshot | null>(null);
-  const [projectError, setProjectError] = useState(false);
+  const [projectError, setProjectError] = useState<"fork" | "upstream" | null>(null);
   const [pluginResult, setPluginResult] = useState<"added" | "exists" | "error" | null>(null);
   const [diagnosticsState, setDiagnosticsState] = useState<"" | "copied" | "error">("");
   const [importOpen, setImportOpen] = useState(false);
@@ -341,8 +343,9 @@ export function App() {
       });
   }, [flushSettings, importText]);
 
-  const showProject = useCallback(() => {
-    openRepository().then(() => setProjectError(false)).catch(() => setProjectError(true));
+  const showProject = useCallback((target: "fork" | "upstream") => {
+    const open = target === "fork" ? openFork : openRepository;
+    open().then(() => setProjectError(null)).catch(() => setProjectError(target));
   }, []);
 
   // Two clicks: the first arms the button, the second resets. Pinned and
@@ -558,19 +561,20 @@ export function App() {
           ))}
         </nav>
         <footer className="sidebar-footer">
-          <button type="button" className="project-link" onClick={showProject}>
+          <button type="button" className="project-link" onClick={() => showProject("upstream")}>
             <SettingIcon name="star" size={20} />
             <span><strong>{t.githubTitle}</strong><span>{t.githubStar}</span></span>
             <SettingIcon name="external" size={12} />
           </button>
-          {projectError ? <p className="project-error" role="alert">{t.githubError}</p> : null}
-          <div className="sidebar-version"><span>{config.ultimate ? "Muelle Ultimate" : "Muelle"}</span><span>{version ? `v${version}` : ""}</span></div>
+          {projectError === "upstream" && <p className="project-error" role="alert">{t.githubError}</p>}
+          <div className="sidebar-version"><span>{PRODUCT}</span><span dir="ltr">{version ? `v${version}` : ""}</span></div>
         </footer>
       </aside>
 
       <main className="content">
         <header className="content-title" data-tauri-drag-region>
-          {sectionTitle(t, section)}
+          <span>{sectionTitle(t, section)}</span>
+          <ProductMark />
         </header>
         {showBanner && waiting ? (
           <UpdateBanner
@@ -608,8 +612,8 @@ export function App() {
                 </div>
               </Card>
               <Card>
-                <Row icon={<SettingIcon name="menu" />} label="Muelle Ultimate">
-                  <Toggle label="Muelle Ultimate" checked={config.ultimate ?? false}
+                <Row icon={<SettingIcon name="menu" />} label={PRODUCT}>
+                  <Toggle label={PRODUCT} checked={config.ultimate ?? false}
                     onChange={(ultimate) => update({ ultimate })} />
                 </Row>
                 {config.ultimate && <>
@@ -1126,6 +1130,10 @@ export function App() {
                     onChange={(menuBarDimInactive) => update({ menuBarDimInactive })}
                   />
                 </SubRow>
+                <SubRow label={t.audioSpectrum} hint={t.audioSpectrumHint} open={config.menuBar}>
+                  <Toggle label={t.audioSpectrum} checked={config.audioSpectrum ?? false}
+                    onChange={(audioSpectrum) => update({ audioSpectrum })} />
+                </SubRow>
                 <SubRow
                   label={t.menuBarLocalMusic}
                   hint={t.menuBarLocalMusicHint}
@@ -1360,7 +1368,7 @@ export function App() {
                 </SubRow>
                 <SubRow
                   label={t.musicVisualizer}
-                  hint={t.musicVisualizerHint}
+                  hint={config.audioSpectrum ? t.musicVisualizerSpectrumHint : t.musicVisualizerHint}
                   open={playerShown}
                   preview={
                     <MusicVisualizerPreview on={config.menuBarMusicVisualizer ?? false} />
@@ -1515,6 +1523,17 @@ export function App() {
             />
           ) : (
             <>
+              <Card title={t.about}>
+                <div className="about-brand">
+                  <ProductMark version={version} />
+                  <button className="push" type="button" onClick={() => showProject("fork")}>{t.forkGitHub}</button>
+                </div>
+                {projectError === "fork" && <p className="project-error" role="alert">{t.githubError}</p>}
+                <div className="about-source">
+                  {t.originalProject}
+                  <button type="button" dir="ltr" onClick={() => showProject("upstream")}>crafter-station/Muelle</button>
+                </div>
+              </Card>
               <Card>
                 <Row icon={<SettingIcon name="start" />} label={t.autostart}>
                   <Toggle label={t.autostart} checked={autostart} onChange={changeAutostart} />

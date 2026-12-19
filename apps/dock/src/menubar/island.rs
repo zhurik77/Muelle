@@ -26,6 +26,7 @@ use crate::{
 use super::{
     BUBBLE_MUSIC_WIDTH, BUBBLE_PROVIDER_WIDTH, BUBBLE_USAGE_PADDING, BUBBLE_VERTICAL_INSET,
     ISLAND_SINGLE_WIDTH, Island, IslandAction, IslandHit, Look, Span,
+    music_visualizer::compact::Layout as Visualizer,
     paint::{add_rounded_box, add_visual, rgba},
 };
 
@@ -726,9 +727,13 @@ pub(super) fn track_title(track: &Track) -> &str {
     }
 }
 
-/// Width reserved on the right side of the compact music trigger for the
-/// 4-bar equalizer visualizer (4 × 2px bars + 3 × 2px gaps + 8px leading gap).
-const VISUALIZER_ROOM: f32 = 22.0;
+fn visualizer_room(look: &Look) -> f32 {
+    if look.widgets.music_visualizer {
+        Visualizer::new(look.scale, look.widgets.audio_spectrum).room()
+    } else {
+        0.
+    }
+}
 
 pub(super) fn prepare_notch_music_width(
     gfx: &Gfx,
@@ -741,11 +746,7 @@ pub(super) fn prepare_notch_music_width(
     let side = px(18.0);
     let left_pad = px(18.0);
     let text_gap = px(5.0);
-    let viz_room = if look.widgets.music_visualizer {
-        px(VISUALIZER_ROOM)
-    } else {
-        0.0
-    };
+    let viz_room = visualizer_room(look);
     // When Music is the rightmost segment (no AI usage beside it), match the
     // left curve inset so the visualizer / title never clips into the right ear.
     let right_pad = if has_usage { px(12.0) } else { px(22.0) };
@@ -758,8 +759,7 @@ pub(super) fn prepare_notch_music_width(
     )
 }
 
-/// Four recent output peaks. The worker only changes their scale; there is no
-/// fabricated animation, PCM capture or per-frame visual-tree rebuild.
+/// Only scale changes per audio frame. The gradient and geometry stay put.
 pub(super) fn draw_music_visualizer(
     gfx: &Gfx,
     layers: &VisualCollection,
@@ -767,12 +767,13 @@ pub(super) fn draw_music_visualizer(
     left: f32,
     height: f32,
     playing: bool,
+    spectrum: bool,
 ) -> Result<Vec<ShapeVisual>> {
     let c = &gfx.compositor;
     let px = |v| geometry.px(v);
-    let bar_w = px(2.0).max(2.0);
-    let bar_gap = px(2.0).max(2.0);
-    let max_h = px(12.0).max(8.0);
+    let layout = Visualizer::new(geometry.scale, spectrum);
+    let bar_w = layout.bar_width;
+    let max_h = px(if spectrum { 15.0 } else { 12.0 }).max(8.0);
     let top = ((height - max_h) * 0.5).round();
     let color = if geometry.light {
         rgba(24, 34, 48, if playing { 215 } else { 115 })
@@ -780,19 +781,24 @@ pub(super) fn draw_music_visualizer(
         rgba(255, 255, 255, if playing { 225 } else { 110 })
     };
     let brush = c.CreateColorBrushWithColor(color)?;
-    let mut bars = Vec::with_capacity(4);
-    for i in 0..4 {
+    let mut bars = Vec::with_capacity(layout.count);
+    for i in 0..layout.count {
         let rect = c.CreateRoundedRectangleGeometry()?;
         rect.SetSize(Vector2::new(bar_w, max_h))?;
         rect.SetCornerRadius(Vector2::new(bar_w * 0.5, bar_w * 0.5))?;
         let shape = c.CreateSpriteShapeWithGeometry(&rect)?;
-        shape.SetFillBrush(&brush)?;
+        if spectrum {
+            let tint = super::music_visualizer::tint(i, geometry.light, playing);
+            shape.SetFillBrush(&c.CreateColorBrushWithColor(tint)?)?;
+        } else {
+            shape.SetFillBrush(&brush)?;
+        }
         let visual = c.CreateShapeVisual()?;
         visual.SetSize(Vector2::new(bar_w, max_h))?;
-        visual.SetOffset(Vector3::new(left + i as f32 * (bar_w + bar_gap), top, 0.0))?;
+        visual.SetOffset(Vector3::new(left + layout.x(i), top, 0.0))?;
         visual.SetCenterPoint(Vector3::new(bar_w * 0.5, max_h * 0.5, 0.0))?;
         visual.Shapes()?.Append(&shape)?;
-        visual.SetScale(Vector3::new(1.0, 0.2, 1.0))?;
+        visual.SetScale(Vector3::new(1.0, if spectrum { 0.12 } else { 0.2 }, 1.0))?;
         layers.InsertAtTop(&visual)?;
         bars.push(visual);
     }
@@ -816,13 +822,14 @@ pub(super) fn draw_compact_player(
     let side = px(18.0).min(height).min(width);
     let x = px(23.0) + side;
     let right_pad = if has_usage { px(12.0) } else { px(22.0) };
-    let viz_room = if look.widgets.music_visualizer && width >= x + right_pad + px(28.0) {
-        px(VISUALIZER_ROOM)
+    let room = visualizer_room(look);
+    let viz_room = if width >= x + right_pad + room + px(6.0) {
+        room
     } else {
         0.0
     };
     let show_title = width > x + viz_room + right_pad + px(14.0);
-    let note_x = if show_title {
+    let note_x = if show_title || viz_room > 0.0 {
         px(18.0)
     } else {
         (width - side) / 2.0
@@ -859,9 +866,17 @@ pub(super) fn draw_compact_player(
         )?;
     }
     if viz_room > 0.0 {
-        let viz_w = px(14.0);
+        let viz_w = Visualizer::new(geometry.scale, look.widgets.audio_spectrum).width();
         let viz_left = width - right_pad - viz_w;
-        return draw_music_visualizer(gfx, layers, geometry, viz_left, height, track.playing);
+        return draw_music_visualizer(
+            gfx,
+            layers,
+            geometry,
+            viz_left,
+            height,
+            track.playing,
+            look.widgets.audio_spectrum,
+        );
     }
     Ok(Vec::new())
 }
@@ -873,6 +888,7 @@ pub(super) struct BubbleMusic {
     /// Room kept at the right for the equalizer (`Config::menu_bar_music_visualizer`),
     /// as in the notch; 0 when it is off.
     pub(super) visualizer_room: f32,
+    pub(super) spectrum: bool,
 }
 
 pub(super) fn prepare_bubble_music(gfx: &Gfx, look: &Look, track: &Track) -> Result<BubbleMusic> {
@@ -882,11 +898,7 @@ pub(super) fn prepare_bubble_music(gfx: &Gfx, look: &Look, track: &Track) -> Res
     let left_pad = px(10.0);
     let gap = px(6.0);
     let right_pad = px(8.0);
-    let visualizer_room = if look.widgets.music_visualizer {
-        px(VISUALIZER_ROOM)
-    } else {
-        0.0
-    };
+    let visualizer_room = visualizer_room(look);
     // The pill keeps its maximum width: the title gives up the room.
     let max_text =
         (px(BUBBLE_MUSIC_WIDTH) - left_pad - artwork_size - gap - visualizer_room - right_pad)
@@ -900,6 +912,7 @@ pub(super) fn prepare_bubble_music(gfx: &Gfx, look: &Look, track: &Track) -> Res
         label,
         width,
         visualizer_room,
+        spectrum: look.widgets.audio_spectrum,
     })
 }
 
@@ -986,9 +999,17 @@ pub(super) fn draw_bubble_player(
         )?;
     }
     if viz_room > 0.0 {
-        let viz_w = px(2.0).max(2.0) * 7.0;
+        let viz_w = Visualizer::new(geometry.scale, prepared.spectrum).width();
         let viz_left = width - right_pad - viz_w;
-        return draw_music_visualizer(gfx, layers, geometry, viz_left, height, track.playing);
+        return draw_music_visualizer(
+            gfx,
+            layers,
+            geometry,
+            viz_left,
+            height,
+            track.playing,
+            prepared.spectrum,
+        );
     }
     Ok(Vec::new())
 }

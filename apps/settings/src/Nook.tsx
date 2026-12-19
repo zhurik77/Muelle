@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { CREDIT, PRODUCT } from "./brand";
+import { Spectrum } from "./Spectrum";
 import { useEffect, useState } from "react";
 import { NookFiles, NookMedia } from "./NookModules";
 
@@ -10,6 +12,7 @@ export type NookProps = {
   close: () => void;
   go: (page: Page) => void;
   filesRequest?: number;
+  musicRequest?: number;
 };
 
 const storageKey = "muelle.nook.v1";
@@ -205,22 +208,24 @@ function Customize({ ru, prefs, edit }: Shared) {
   })}</div>;
 }
 
-export function Nook({ ru, close, go, filesRequest }: NookProps) {
+export function Nook({ ru, close, go, filesRequest, musicRequest }: NookProps) {
   const [prefs, setPrefs] = useState(load);
   const [now, setNow] = useState(Date.now);
   const [editing, configure] = useState(false);
-  const [incoming, setIncoming] = useState(false);
+  const [incoming, setIncoming] = useState<Module|null>(
+    filesRequest ? "files" : musicRequest ? "media" : null
+  );
   const [error, setError] = useState("");
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(tick);
   }, []);
   useEffect(() => {
-    if (filesRequest) {
+    if (filesRequest || musicRequest) {
       configure(false);
-      setIncoming(true);
-    }
-  }, [filesRequest]);
+      setIncoming(filesRequest ? "files" : "media");
+    } else setIncoming(null);
+  }, [filesRequest, musicRequest]);
 
   const edit: Edit = patch => {
     const next = { ...prefs, ...patch };
@@ -233,12 +238,12 @@ export function Nook({ ru, close, go, filesRequest }: NookProps) {
     }
   };
   const labels = names(ru);
-  const active = incoming ? "files" : prefs.active;
+  const active = incoming ?? prefs.active;
   const select = (m: Module) => {
     // A native drop can reveal a hidden shelf for this visit only.
     if (prefs.hidden.includes(m)) return;
     configure(false);
-    setIncoming(false);
+    setIncoming(null);
     edit({ active: m });
   };
   const mission = async () => {
@@ -262,7 +267,7 @@ export function Nook({ ru, close, go, filesRequest }: NookProps) {
         })}
       </nav>
       <button className="nook-customize" title={customize} aria-label={customize} aria-pressed={editing}
-        onClick={() => { configure(!editing); setIncoming(false); }}>
+        onClick={() => { configure(!editing); setIncoming(null); }}>
         <Icon name={editing ? "done" : "customize"}/>{editing && customize}
       </button>
       <button className="nook-close" title={dismiss} aria-label={dismiss} onClick={close}><Icon name="close"/></button>
@@ -270,7 +275,7 @@ export function Nook({ ru, close, go, filesRequest }: NookProps) {
     <section className="nook-body" key={editing ? "edit" : active}>
       {editing ? <Customize {...shared}/> :
         active === "home" ? <Today {...shared} now={now} go={go} mission={mission}/> :
-        active === "media" ? <NookMedia ru={ru}/> :
+        active === "media" ? <Spectrum ru={ru}><NookMedia ru={ru}/></Spectrum> :
         active === "files" ? <NookFiles ru={ru}/> :
         active === "timer" ? <Focus {...shared} now={now}/> :
         <textarea maxLength={noteLimit} value={prefs.note} aria-label={labels.note} autoFocus
@@ -282,7 +287,7 @@ export function Nook({ ru, close, go, filesRequest }: NookProps) {
         ? <span>{ru ? "Выберите модули и их порядок" : "Choose modules and arrange them"}</span>
         : active === "note" ? <span>{ru ? "На этом ПК" : "On this PC"} · {prefs.note.length} / {noteLimit}</span>
         : active === "timer" ? <span>{ru ? "Таймер продолжит отсчёт после закрытия" : "Keeps time when closed"}</span>
-        : <span>Muelle Ultimate</span>}
+        : <span className="tempo-signature"><img alt="" src="/docktempo.svg"/><strong>{PRODUCT}</strong> · {CREDIT}</span>}
       {prefs.timer.deadline !== null && !prefs.hidden.includes("timer") && !editing &&
         <button onClick={() => select("timer")}><Icon name="timer"/>
           {notice ? (ru ? "Время вышло" : "Time’s up") : clock(left)}</button>}
