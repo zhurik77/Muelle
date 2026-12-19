@@ -10,7 +10,14 @@ pub struct Panel(Mutex<String>);
 fn valid(page: &str) -> bool {
     matches!(
         page,
-        "control" | "notifications" | "windows" | "spaces" | "plugins" | "settings"
+        "control"
+            | "notifications"
+            | "windows"
+            | "spaces"
+            | "plugins"
+            | "settings"
+            | "nook"
+            | "nook-files"
     )
 }
 
@@ -72,8 +79,10 @@ fn show(app: &AppHandle, page: &str, point: Option<(i32, i32)>) -> Result<(), St
         config.label = "center".into();
         config.title = "Muelle Ultimate".into();
         config.center = false;
-        config.width = 420.;
-        config.height = 630.;
+        let nook = matches!(page, "nook" | "nook-files");
+        config.width = if nook { 570. } else { 420. };
+        config.height = if nook { 334. } else { 630. };
+        config.focus = page != "nook-files";
         config.min_width = None;
         config.min_height = None;
         config.resizable = false;
@@ -88,7 +97,11 @@ fn show(app: &AppHandle, page: &str, point: Option<(i32, i32)>) -> Result<(), St
         .and_then(|(x, y)| system::monitor_at(POINT { x, y }))
         .or_else(system::primary_monitor)
     {
-        let (x, y, w, h) = bounds(&screen);
+        let (x, y, w, h) = if matches!(page, "nook" | "nook-files") {
+            nook_bounds(&screen)
+        } else {
+            bounds(&screen)
+        };
         panel
             .set_position(tauri::PhysicalPosition::new(x, y))
             .map_err(|e| e.to_string())?;
@@ -96,10 +109,21 @@ fn show(app: &AppHandle, page: &str, point: Option<(i32, i32)>) -> Result<(), St
             .set_size(tauri::PhysicalSize::new(w as u32, h as u32))
             .map_err(|e| e.to_string())?;
     }
-    panel
-        .show()
-        .and_then(|_| panel.set_focus())
-        .map_err(|e| e.to_string())
+    panel.show().map_err(|e| e.to_string())?;
+    if page != "nook-files" {
+        panel.set_focus().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn nook_bounds(m: &system::Monitor) -> (i32, i32, i32, i32) {
+    let px = |n: f32| (n * m.scale).round() as i32;
+    let w = px(570.).min(m.work_right - m.work_left).max(1);
+    let x = (m.screen.left + (m.screen.right - m.screen.left - w) / 2)
+        .max(m.work_left)
+        .min(m.work_right - w);
+    let y = (m.screen.top + px(28.)).max(m.work_top);
+    (x, y, w, px(334.).min(m.work_bottom - y).max(1))
 }
 
 fn bounds(m: &system::Monitor) -> (i32, i32, i32, i32) {

@@ -3,9 +3,12 @@
 //! dock and now and then visits the menu bar (see `mascot::companion`).
 
 use std::time::{Duration, Instant};
-use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
+use windows::Win32::{
+    Foundation::RECT,
+    UI::WindowsAndMessaging::{KillTimer, SetTimer},
+};
 
-use super::{App, COMPANION_TIMER};
+use super::{App, COMPANION_TIMER, DockFrame};
 use crate::mascot::{
     Place,
     companion::{Companion, Entrance, Next, Poke},
@@ -31,7 +34,7 @@ pub(super) struct State {
     /// How it comes on screen next time it is built.
     entrance: Entrance,
     /// When it may next visit the menu bar. Kept here, not in the view: the
-    /// view is rebuilt whenever the dock hides or is used.
+    /// view is rebuilt whenever the dock hides or changes screens.
     next_trip: Option<Instant>,
     /// The wake-up armed for that visit while nothing shows (the dock hidden).
     wake: Option<Instant>,
@@ -41,6 +44,19 @@ pub(super) struct State {
 
 /// Between two visits to the menu bar.
 const TRIP_EVERY: Duration = Duration::from_secs(90);
+
+/// Reuse the Dock's existing spring and its measured icon + label area.
+/// A preview extends the clearance, including while moving into its cards.
+fn dock_offset(frame: DockFrame, area: RECT, preview: Option<RECT>, amount: f32) -> (i32, i32) {
+    let depth = |r: RECT| {
+        let (_, start) = frame.to_dock(r.left as f32, r.top as f32);
+        let (_, end) = frame.to_dock(r.right as f32, r.bottom as f32);
+        (-start.min(end)).max(0.0)
+    };
+    let rise = depth(area) * amount.clamp(0.0, 1.0);
+    let (x, y) = frame.inward(preview.map_or(rise, |popup| rise.max(depth(popup))));
+    (x.round() as i32, y.round() as i32)
+}
 
 impl App {
     pub(super) fn suspend_companion(&mut self) {
@@ -69,9 +85,27 @@ impl App {
         self.suspend_companion();
     }
 
-    /// No system reads or visual mutations for an unchanged, visible companion.
-    /// The existing render path gives immediate hide/show and geometry updates.
+    /// Follow the spring without restarting a walk, workout or timer.
     pub(super) fn sync_companion(&mut self) {
+        self.sync_companion_view();
+        if self.companion.on_bar || self.companion.paused_at.is_some() {
+            return;
+        }
+        let (Some(stage), Some(view)) = (&self.stage, &mut self.companion.view) else {
+            return;
+        };
+        let offset = dock_offset(
+            stage.frame,
+            stage.window_zone,
+            self.preview.as_ref().map(|view| view.bounds()),
+            self.amount.value,
+        );
+        if let Err(error) = view.lift_dock(offset) {
+            self.companion_failed(&error);
+        }
+    }
+
+    fn sync_companion_view(&mut self) {
         let wanted = self.config.mascot
             && self.config.mascot_always_visible
             && !self.companion.locked
@@ -87,17 +121,15 @@ impl App {
             }
             return;
         }
-        // On the dock it needs the dock at rest and left alone.
+        // Hover, zoom and previews keep the view alive. Dragging, popups
+        // and moving or hiding the Dock still need the whole area clear.
         let dock_ready = self.moving_since.is_none()
             && self.slide.target == 0.0
             && self.slide.value == 0.0
             && self.slide.is_settled()
-            && !self.hovering
-            && self.amount.value == 0.0
             && self.press.is_none()
             && self.drag.is_none()
             && !self.drag_over
-            && self.preview.is_none()
             && self.group_view.is_none()
             && self.folder_stack.is_none();
         let walkway = self.menubar.as_ref().and_then(|bar| {
@@ -194,7 +226,7 @@ impl App {
                     self.companion.on_bar = false;
                     self.companion.entrance = Entrance::Arrive;
                     muelle_shell::log::line(&format!("mascota en la barra superior: {error:#}"));
-                    return self.sync_companion();
+                    return self.sync_companion_view();
                 }
                 self.companion_failed(&error);
             }

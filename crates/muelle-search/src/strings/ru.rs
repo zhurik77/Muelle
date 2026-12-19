@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     placeholder: "Поиск или > для команд",
     command_names: [
         "Переключение окон",
+        "Mission Control · Обзор окон",
         "Пункт управления",
         "Плагины",
         "Рабочие пространства",

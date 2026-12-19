@@ -1,6 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { Nook } from "./Nook";
+import { addNookFiles } from "./NookModules";
 import { useEffect, useRef, useState } from "react";
 import { loadConfig, logError } from "./config";
 import { resolveLanguage } from "./i18n";
@@ -10,6 +13,9 @@ import { PluginCatalog } from "./PluginCatalog";
 
 const pages = ["control","notifications","windows","spaces","plugins"] as const;
 type Page = typeof pages[number];
+export function isNook(target: unknown): target is "nook" | "nook-files" {
+  return target === "nook" || target === "nook-files";
+}
 export function isPage(v: unknown): v is Page {
   return typeof v === "string" && pages.some(p => p === v);
 }
@@ -141,27 +147,37 @@ function Control({ru,close}:Props) {
 function close(){void getCurrentWindow().close().catch(logError("close center"));}
 export function Center() {
   const [page,setPage]=useState<Page|null>(null);
+  const [nook,setNook]=useState(false);
+  const [filesRequest,requestFiles]=useState(0);
+  const [dragging,setDragging]=useState(false);
   const [revision,refresh]=useState(0);
   const [ru,setRu]=useState(false);
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
     let live=true, received=false;
+    const show=(target: string)=>{
+      setFailed(false);
+      setNook(isNook(target));
+      setPage(isPage(target)?target:null);
+      requestFiles(n=>target==="nook-files"?n+1:0);
+      refresh(n=>n+1);
+    };
     const subscription=listen<string>("center-page",({payload})=>{
-      if(live && isPage(payload)){received=true;setPage(payload);refresh(n=>n+1);}
+      if(live && (isPage(payload)||isNook(payload))){received=true;show(payload);}
     });
     Promise.all([loadConfig(),subscription.then(()=>invoke<string>("center_page"))]).then(([config,initial])=>{
       if(!live) return;
       const language=resolveLanguage(config.language,navigator.language);
       setRu(language==="ru");
       document.documentElement.lang=language==="ru"?"ru":"en";
-      if(!received) setPage(isPage(initial)?initial:"control");
+      if(!received) show(isPage(initial)||isNook(initial)?initial:"control");
     }).catch(()=>{if(live)setFailed(true);});
     const key=(e:KeyboardEvent)=>{if(e.key==="Escape" && !e.defaultPrevented) close();};
     let timer:number;
     const blur=()=>{
       window.clearTimeout(timer);
       timer=window.setTimeout(()=>{
-        if(!document.hasFocus() && !document.querySelector(".sp-new")) close();
+        if(!document.hasFocus() && !document.querySelector(".sp-new, .nm-files[data-picking='true']")) close();
       },180);
     };
     window.addEventListener("blur",blur);
@@ -174,6 +190,30 @@ export function Center() {
       void subscription.then(stop=>stop()).catch(logError("center listener"));
     };
   },[]);
+  useEffect(()=>{
+    if(!nook) return;
+    let live=true;
+    const subscription=getCurrentWebview().onDragDropEvent(({payload})=>{
+      if(!live) return;
+      setDragging(payload.type==="enter" || payload.type==="over");
+      if(payload.type!=="drop") return;
+      requestFiles(n=>n+1);
+      setFailed(false);
+      void addNookFiles(payload.paths).catch(()=>{if(live)setFailed(true);});
+    });
+    void subscription.catch(()=>{if(live)setFailed(true);});
+    return ()=>{
+      live=false;
+      void subscription.then(stop=>stop()).catch(logError("notch listener"));
+    };
+  },[nook]);
+  if(nook) return <>
+    <Nook ru={ru} close={close} filesRequest={filesRequest}
+      go={page=>invoke("open_center",{page}).catch(()=>setFailed(true))}/>
+    {dragging && <div className="nook-drop">{ru?"Добавить на полку":"Add to shelf"}</div>}
+    {failed && <button className="nook-error" onClick={()=>setFailed(false)}>
+      {ru?"Не удалось выполнить действие · Закрыть":"Action unavailable · Dismiss"}</button>}
+  </>;
   const names=ru?["Пункт управления","Центр уведомлений","Окна","Пространства","Плагины"]
     :["Control Center","Notification Center","Windows","Spaces","Plugins"];
   const settings=ru?"Настройки Muelle":"Muelle Settings";

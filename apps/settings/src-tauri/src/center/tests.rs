@@ -1,6 +1,27 @@
 use super::*;
 
 #[test]
+fn nook_is_centered_on_the_selected_monitor() {
+    let m = system::Monitor {
+        screen: windows::Win32::Foundation::RECT {
+            left: -1600,
+            top: -900,
+            right: 0,
+            bottom: 0,
+        },
+        work_left: -1600,
+        work_top: -864,
+        work_right: 0,
+        work_bottom: -60,
+        scale: 1.25,
+    };
+    let (x, y, w, h) = nook_bounds(&m);
+    assert!((2 * x + w + 1600).abs() <= 1);
+    assert!(y >= -870 && y + h <= -60);
+    assert!(valid("nook"));
+}
+
+#[test]
 fn page_requests_are_allowlisted() {
     for name in [
         "control",

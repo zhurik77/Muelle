@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Appearance, DockDensity, DockPosition, DockWidget, GenieSpeed, IslandStyle, PlayerStyle, UsageGauge, WeatherStyle, WindowPreviews } from "./config";
 export { MascotPreview } from "./MascotPreview";
 import claudeLogo from "./assets/usage/claude.svg";
@@ -376,10 +376,9 @@ export function HidingPreview({ mode, target, wallpaper }: { mode: HidingMode; t
 /** The cards in the order the Dock shows them (`Config::dock_widgets`): the
  * saved order, then any card it lacks where that card first appears. */
 export function dockWidgets(saved: readonly string[] | undefined): DockWidget[] {
-  const all: DockWidget[] = ["clock", "weather"];
+  const all: DockWidget[] = ["clock", "weather", "calendar", "battery"];
   const order = (saved ?? []).filter((w, i, list): w is DockWidget => all.includes(w as DockWidget) && list.indexOf(w) === i);
-  all.forEach((w, i) => { if (!order.includes(w)) order.splice(Math.min(i, order.length), 0, w); });
-  return order;
+  return all.reduce((list, w, i) => list.includes(w) ? list : [...list.slice(0, i), w, ...list.slice(i)], order);
 }
 
 /** The end of the Dock with the clock beside the weather, in their order,
@@ -412,8 +411,9 @@ export function WeatherStylePreview({ style, wallpaper }: { style: WeatherStyle;
   </span>;
 }
 
-export function DockClockPreview({ on, weather, weatherStyle = "sky", order, locale, wallpaper }: {
-  on: boolean; weather: boolean; weatherStyle?: WeatherStyle; order: DockWidget[]; locale: string; wallpaper: string | null;
+export function DockClockPreview({ on, weather, weatherStyle = "sky", compact, calendar, battery, order, locale, wallpaper }: {
+  on: boolean; weather: boolean; weatherStyle?: WeatherStyle; compact?: boolean;
+  calendar?: boolean; battery?: boolean; order: DockWidget[]; locale: string; wallpaper: string | null;
 }) {
   const now = new Date();
   const parts = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).formatToParts(now);
@@ -421,16 +421,28 @@ export function DockClockPreview({ on, weather, weatherStyle = "sky", order, loc
   const marker = parts.find((p) => p.type === "dayPeriod")?.value ?? "";
   const day = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(now).replace(/\./g, "");
   const date = day.charAt(0).toLocaleUpperCase(locale) + day.slice(1);
-  const cards = order.filter((w) => w === "clock" || weather).map((w) => w === "weather"
-    ? <MiniWeather key={w} style={weatherStyle} />
-    : <span key={w} className="mini-clock">
+  const number = new Intl.DateTimeFormat(locale, { day: "numeric" }).format(now);
+  const cards: Record<DockWidget, ReactNode> = {
+    weather: weather && <MiniWeather style={weatherStyle} compact={compact} />,
+    calendar: calendar && <span className="mini-calendar">{number}</span>,
+    battery: battery && <span className="mini-battery">
+      <svg viewBox="0 0 32 16" width="32" height="16" aria-hidden="true">
+        <rect x="1" y="1" width="27" height="14" rx="4" fill="none" stroke="currentColor" />
+        <rect x="3" y="3" width="17" height="10" rx="2" fill="#42df86" />
+        <path d="M30 5q4 3 0 6Z" fill="currentColor" />
+      </svg>
+    </span>,
+    clock: on && <span className="mini-clock">
         <span className="mini-time">{time}{marker ? <small>{marker}</small> : null}</span>
         <span className="mini-date">{date}</span>
         <svg className="mini-drag" viewBox="0 0 24 8" aria-hidden="true"><path d="M2 4h20M2 4l3-3M2 4l3 3M22 4l-3-3M22 4l-3 3" /></svg>
-      </span>);
+      </span>,
+  };
   return <span className="preview-screen preview-clock" data-on={on ? "" : undefined}>
     {wallpaper ? <img className="preview-wallpaper" src={wallpaper} alt="" /> : null}
-    <span className="clock-dock">{MINI_ICONS}<span className="clock-cards">{cards}</span></span>
+    <span className="clock-dock" aria-hidden="true">{MINI_ICONS}
+      <span className="clock-cards">{order.map(w => cards[w] && <Fragment key={w}>{cards[w]}</Fragment>)}</span>
+    </span>
   </span>;
 }
 

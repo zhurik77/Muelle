@@ -69,7 +69,7 @@ pub struct Strings {
     pub web: &'static str,
     pub quick_search: &'static str,
     /// Titles in the order of the variants of `commands::Command`.
-    pub command_names: [&'static str; 6],
+    pub command_names: [&'static str; crate::commands::COUNT],
 
     pub application: &'static str,
     pub press_enter_to_copy: &'static str,

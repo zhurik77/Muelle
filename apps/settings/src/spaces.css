@@ -192,9 +192,21 @@
 }
 
 .sp-toolbar {
+  flex-wrap: wrap;
+  gap: 5px;
   justify-content: space-between;
   padding-top: 6px;
   border-top: 1px solid var(--line);
+}
+
+.sp-panel .sp-toolbar .sp-primary {
+  background: #0768cf;
+  padding-inline: 10px;
+}
+
+.sp-panel .sp-toolbar .sp-primary:focus-visible {
+  outline-color: white;
+  outline-offset: -3px;
 }
 
 .sp-button,

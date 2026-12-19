@@ -87,14 +87,18 @@ impl IDropTarget_Impl for DropTarget_Impl {
     }
 }
 
-fn dropped_files(data: &IDataObject) -> Vec<String> {
-    let format = FORMATETC {
+pub(crate) fn file_format() -> FORMATETC {
+    FORMATETC {
         cfFormat: CF_HDROP.0,
         ptd: std::ptr::null_mut(),
         dwAspect: DVASPECT_CONTENT.0,
         lindex: -1,
         tymed: TYMED_HGLOBAL.0 as u32,
-    };
+    }
+}
+
+fn dropped_files(data: &IDataObject) -> Vec<String> {
+    let format = file_format();
     // SAFETY: The medium is released after reading; each buffer is sized from
     // the length DragQueryFileW reports.
     unsafe {

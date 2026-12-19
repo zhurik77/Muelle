@@ -848,6 +848,7 @@ fn glyph(kind: Kind) -> &'static str {
             use crate::commands::Command;
             match command {
                 Command::Windows => "\u{E7C4}",
+                Command::Mission => "\u{E7F5}",
                 Command::Control => "\u{E9E9}",
                 Command::Plugins => "\u{EA86}",
                 Command::Spaces => "\u{ECA5}",

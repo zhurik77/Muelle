@@ -60,9 +60,33 @@ panels support English and Russian. On other languages they use English.
 | Control Center | Click the idle notch or quick settings icon. Adjust output volume, open Windows controls and see CPU, memory, network rates and active plugins. |
 | Bell | Choose calendar, clock and system widgets. Toast previews require existing Windows listener access. Without it, open the system list from this panel. |
 | Windows | Press **Ctrl + Alt + Space**, filter windows, use the arrows and press Enter. **Alt + `** cycles the current app’s windows on layouts with the OEM 3 key. Both shortcuts can be disabled. Alt + Tab remains available. |
-| Spaces | Save the positions of selected windows and restore them on this desktop while they are still open. Nothing is launched. Use Task View for Windows virtual desktops. |
+| Spaces | Save the positions of selected windows and restore them on this desktop while they are still open. Nothing is launched. |
+| Mission Control | Press **Ctrl + Alt + ↑**, choose Overview in the menu bar or search for `>mission`. Select a window, click a desktop above the grid or choose **+** to create one. |
+| Interactive notch | Enable it in Settings and click the idle notch. Choose full metrics, compact metrics or a minimal silhouette. Customize the order and visibility of the modules inside the panel. |
+| Dock | Add a calendar or power indicator alongside the clock and weather. Click for notifications or quick controls. The mascot moves out of the way as icons grow. |
 | Search | Type `>` for panel shortcuts, e.g. `>windows` or `>плагины`. Try `1.5 km in m` for unit conversion. |
 | Plugin catalog | Enable or pause individual labels, add clocks, or connect the optional [FastLLM reader](scripts/plugins/fastllm/README.md). Local JSON producers can be written in any language. |
+
+Mission Control uses live Windows DWM thumbnails. Protected windows have a
+placeholder. Windows may freeze or withhold a minimized or off-desktop preview.
+The overview reads desktop order from Explorer, checks each switch and falls
+back to Task View when necessary. It does not write desktop registry keys.
+
+| Key in Mission Control | Action |
+| --- | --- |
+| Type, arrows or Tab, Enter | Filter by title or app, select, then activate |
+| Ctrl + L | Show only this desktop or all desktops |
+| Ctrl + ← / → or Ctrl + 1…9 | Switch to a neighboring desktop or select by number |
+| Wheel or PgUp / PgDn | Change page when there are more windows than fit |
+| F5, Esc | Refresh, clear the search or leave the overview |
+
+The notch includes a clock, media controls, a file shelf, a focus timer and
+a quick note. Drag local files over the notch, wait for the shelf and drop
+inside the panel, or use the file picker. The shelf stores up to twelve
+references. Removing one leaves the file intact. Paths, the note and timer
+deadline stay in local WebView storage. Avoid putting secrets in the note.
+The timer resumes from its deadline when reopened. A closed panel does not
+run a background alarm.
 
 With the panel open, press **Esc** to close it. The panel runs in the Settings
 process on demand. Layouts are stored in `%APPDATA%\Muelle\spaces.json`.

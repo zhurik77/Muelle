@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     placeholder: "খুঁজুন বা কমান্ডের জন্য > লিখুন",
     command_names: [
         "উইন্ডো পরিবর্তন",
+        "Mission Control · সব উইন্ডো",
         "নিয়ন্ত্রণ কেন্দ্র",
         "প্লাগইন",
         "কর্মক্ষেত্র",

@@ -395,6 +395,7 @@ impl App {
             crate::ultimate::sync_shortcuts(
                 self.input,
                 self.config.ultimate && self.config.ultimate_shortcuts,
+                self.config.mission_shortcut,
             );
         }
         // Never from tests: it writes the real settings of Claude Code.
@@ -411,6 +412,8 @@ impl App {
             system_monitor: self.config.menu_bar_system_monitor,
             plugins: self.config.menu_bar_plugins,
             ultimate: self.config.ultimate,
+            nook: self.config.nook,
+            nook_style: self.config.nook_style,
             circle: self.config.menu_bar_circle,
             circle_menu: self.config.menu_bar_circle_menu,
             icon: self.config.menu_bar_icon,

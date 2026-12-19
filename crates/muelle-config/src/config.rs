@@ -15,6 +15,16 @@ pub const CURRENT_VERSION: u32 = 1;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+pub enum NookStyle {
+    Compact,
+    Minimal,
+    #[default]
+    #[serde(other)]
+    Full,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Language {
     Es,
     En,
@@ -176,6 +186,9 @@ pub struct Config {
     pub ultimate: bool,
     /// Register the switcher keys only while Ultimate is active.
     pub ultimate_shortcuts: bool,
+    pub mission_shortcut: bool,
+    pub nook: bool,
+    pub nook_style: NookStyle,
     /// A circle before the name of the app in front.
     pub menu_bar_circle: bool,
     /// Pressing the circle opens a menu like macOS's Apple menu: settings,
@@ -248,6 +261,10 @@ pub struct Config {
     /// The time and date in the Dock, beside the weather (issue #159). Off
     /// by default: the menu bar already shows them.
     pub dock_clock: bool,
+    /// Local weekday and day of the month, independent of the Dock clock.
+    pub dock_calendar: bool,
+    /// Battery status or external power on machines without a battery.
+    pub dock_battery: bool,
     /// The order of the cards at the Dock's end, as dragged there. See
     /// `Config::dock_widgets`.
     pub dock_widget_order: Vec<DockWidget>,
@@ -332,6 +349,8 @@ impl Config {
         order.retain(|widget| match widget {
             DockWidget::Weather => self.weather,
             DockWidget::Clock => self.dock_clock,
+            DockWidget::Calendar => self.dock_calendar,
+            DockWidget::Battery => self.dock_battery,
             DockWidget::Unknown => false,
         });
         order
@@ -574,6 +593,9 @@ impl Default for Config {
             menu_bar_plugins: false,
             ultimate: false,
             ultimate_shortcuts: true,
+            mission_shortcut: true,
+            nook: false,
+            nook_style: NookStyle::Full,
             menu_bar_all_displays: true,
             menu_bar_dim_inactive: false,
             menu_bar_window_tint: false,
@@ -607,6 +629,8 @@ impl Default for Config {
             weather_compact: false,
             weather_style: WeatherStyle::Sky,
             dock_clock: false,
+            dock_calendar: false,
+            dock_battery: false,
             dock_widget_order: DockWidget::ALL.to_vec(),
             weather_temperature_unit: WeatherTemperatureUnit::Celsius,
             weather_location: None,

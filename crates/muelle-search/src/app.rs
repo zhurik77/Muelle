@@ -174,7 +174,7 @@ enum Action {
     RunAsAdmin(String),
     Uninstall(Removal),
     OpenSettings,
-    OpenCenter(Command),
+    RunCommand(Command),
 }
 
 struct App {
@@ -1164,7 +1164,7 @@ impl App {
             Kind::Notice => return Action::None,
             Kind::Command(command) => {
                 self.field.clear();
-                return Action::OpenCenter(command);
+                return Action::RunCommand(command);
             }
             Kind::Setting if entry.target == index::OWN_SETTINGS => {
                 self.field.clear();
@@ -1659,24 +1659,27 @@ fn hand_over_foreground() {
     }
 }
 
-fn settings_command(exe: &Path, page: Option<Command>) -> std::process::Command {
+fn muelle_command(exe: &Path, command: Option<Command>) -> std::process::Command {
+    if let Some(command) = command {
+        let (program, argument) = command.target();
+        let mut launch = std::process::Command::new(exe.with_file_name(program));
+        launch.arg(argument);
+        return launch;
+    }
     let mut launch = std::process::Command::new(exe.with_file_name("muelle-settings.exe"));
-    match page {
-        Some(page) => launch.arg(page.argument()),
-        None => launch.args(["--section", "search"]),
-    };
+    launch.args(["--section", "search"]);
     launch
 }
 
-/// Opens a known Muelle page or the search preferences.
-fn open_settings(window: HWND, page: Option<Command>) {
+/// Launches a built-in action or the search preferences.
+fn open_muelle(window: HWND, command: Option<Command>) {
     let result = std::env::current_exe().and_then(|exe| {
-        let mut launch = settings_command(&exe, page);
+        let mut launch = muelle_command(&exe, command);
         hand_over_foreground();
         launch.spawn()
     });
     if let Err(error) = result {
-        muelle_shell::log::line(&format!("búsqueda: no se pudo abrir Ajustes: {error}"));
+        muelle_shell::log::line(&format!("búsqueda: no se pudo abrir Muelle: {error}"));
     }
     hide(window);
 }
@@ -1750,8 +1753,8 @@ fn perform(window: HWND, action: Action) {
             with_app(|app| app.apps_changed = true);
             hide(window);
         }
-        Action::OpenSettings => open_settings(window, None),
-        Action::OpenCenter(page) => open_settings(window, Some(page)),
+        Action::OpenSettings => open_muelle(window, None),
+        Action::RunCommand(command) => open_muelle(window, Some(command)),
     }
 }
 
@@ -2100,13 +2103,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn mission_launch_uses_the_dock_sibling_and_only_one_fixed_argument() {
+        let exe = Path::new(r"C:\Apps\Muelle Ultimate\renamed-worker.exe");
+        let launch = muelle_command(exe, Some(Command::Mission));
+        assert_eq!(launch.get_program(), exe.with_file_name("muelle.exe"));
+        assert!(launch.get_args().eq(["--mission-control"]));
+    }
+
+    #[test]
     fn settings_launch_targets_only_the_sibling_executable_and_a_known_page() {
         let exe = Path::new(r"C:\Apps\Muelle Ultimate\muelle.exe");
         let expected = exe.with_file_name("muelle-settings.exe");
-        let page = settings_command(exe, Some(Command::Windows));
+        let page = muelle_command(exe, Some(Command::Windows));
         assert_eq!(page.get_program(), expected);
         assert!(page.get_args().eq(["--center=windows"]));
-        let old_shortcut = settings_command(exe, None);
+        let old_shortcut = muelle_command(exe, None);
         assert_eq!(old_shortcut.get_program(), expected);
         assert!(old_shortcut.get_args().eq(["--section", "search"]));
     }

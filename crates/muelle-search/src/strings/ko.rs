@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     placeholder: "검색 또는 > 입력으로 명령 보기",
     command_names: [
         "윈도우 전환",
+        "Mission Control · 모든 윈도우",
         "제어 센터",
         "플러그인",
         "작업 공간",

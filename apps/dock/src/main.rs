@@ -33,6 +33,7 @@ mod media;
 mod menu;
 mod menubar;
 mod minimize_hook;
+mod mission;
 mod moments;
 mod multi_window_view;
 mod overlays;
@@ -121,6 +122,7 @@ fn main() -> Result<()> {
             guard::launch_detached(pid.parse().context("pid no válido")?, true)
         }
         ["--usage-worker"] => usage::worker_main(),
+        ["--mission-control"] => mission::run(),
         [accessories::FLAG] => accessories::worker_main(None),
         [accessories::FLAG, visibility] => accessories::worker_main(Some(visibility)),
         [accessories::USB_FLAG] => accessories::usb_worker_main(),

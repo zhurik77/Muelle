@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     placeholder: "Pesquise ou digite > para ver comandos",
     command_names: [
         "Alternar janelas",
+        "Mission Control · Visão geral",
         "Central de Controle",
         "Plugins",
         "Espaços",

@@ -10,6 +10,9 @@ use muelle_shell::system;
 use windows::{UI::Composition::ContainerVisual, core::w};
 use windows_numerics::Vector2;
 
+mod widgets;
+pub use widgets::{Calendar, Power};
+
 /// The clock as it reads now.
 pub struct Face {
     time: String,
@@ -114,7 +117,7 @@ mod tests {
         },
     };
 
-    /// Draws the four clocks (wide and narrow, dark and light) at the top
+    /// Draws the clock, calendar and power cards in both themes at the top
     /// left of the screen; with `MUELLE_CLOCK_SHOT` set they stay a moment
     /// to be captured.
     #[test]
@@ -164,6 +167,29 @@ mod tests {
                 let face = Face::now(compact);
                 assert!(!face.time.is_empty() && !face.date.is_empty());
                 cards.push(Card::new(&gfx, key, &face)?);
+                let below = |y: i32, wide: f32, tall: f32| {
+                    let (w, h) = if compact { (48.0, tall) } else { (wide, 48.0) };
+                    let bounds = RECT {
+                        left: bounds.left,
+                        top: y,
+                        right: bounds.left + (w * scale) as i32,
+                        bottom: y + (h * scale) as i32,
+                    };
+                    Key {
+                        placement: Placement { bounds, compact },
+                        ..key
+                    }
+                };
+                cards.push(Card::new(
+                    &gfx,
+                    below(170, 57.6, 57.6),
+                    &super::Calendar::today(),
+                )?);
+                cards.push(Card::new(
+                    &gfx,
+                    below(280, 76.8, 67.2),
+                    &super::Power::now(),
+                )?);
             }
         }
         if std::env::var_os("MUELLE_CLOCK_SHOT").is_some() {

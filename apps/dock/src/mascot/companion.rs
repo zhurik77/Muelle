@@ -47,7 +47,7 @@ use windows::{
 };
 use windows_numerics::{Vector2, Vector3};
 
-/// The first act of a quiet start (after a hover or a menu, say).
+/// The first act of a quiet start (after a menu, for example).
 const INITIAL_REST: Duration = Duration::from_secs(3);
 /// The first act of a greeting or an arrival: at once.
 const AT_ONCE: Duration = Duration::from_millis(60);
@@ -259,6 +259,8 @@ pub struct Companion {
     hit: Option<HWND>,
     /// The window's corner on screen and the companion's size in it.
     origin: (i32, i32),
+    /// Translation of the click-through window during Dock magnification.
+    dock_offset: (i32, i32),
     size: (f32, f32),
     /// Whether it stands still now (its hit window is over it).
     still: bool,
@@ -382,6 +384,7 @@ impl Companion {
                 workout: None,
                 hit,
                 origin: (rect.left, rect.top),
+                dock_offset: (0, 0),
                 size: crab,
                 still: false,
                 last_poke: None,
@@ -620,7 +623,7 @@ impl Companion {
         // SAFETY: Our own window; never activated, its z-order kept (it is
         // owned, so above the companion and the dock or bar).
         unsafe {
-            let _ = if still {
+            let _ = if still && self.dock_offset == (0, 0) {
                 SetWindowPos(
                     hit,
                     None,
@@ -648,7 +651,7 @@ impl Companion {
     /// and two hops. How long it takes, or none when it is busy (walking)
     /// or was just hovered.
     pub fn react(&mut self, gfx: &Gfx, poke: Poke) -> Result<Option<Duration>> {
-        if self.is_paused() || !self.still {
+        if self.is_paused() || !self.still || self.dock_offset != (0, 0) {
             return Ok(None);
         }
         let now = Instant::now();

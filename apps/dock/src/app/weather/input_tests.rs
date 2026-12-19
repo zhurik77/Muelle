@@ -96,7 +96,7 @@ fn mount(app: &mut App, edge: DockEdge) -> Result<(POINT, POINT)> {
         scene,
         reorder: None,
         weather_place: Some(weather),
-        clock_place: None,
+        clock_places: Default::default(),
         magnifier,
         icon: metrics.icon,
         gap: metrics.gap,

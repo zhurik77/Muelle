@@ -9,7 +9,9 @@
 
 mod center;
 mod diagnostics;
+mod mission;
 mod navigation;
+mod nook;
 mod notices;
 mod plugins;
 mod search;
@@ -530,12 +532,18 @@ fn main() {
             open_repository,
             plugins::open_plugins,
             plugins::add_clock_plugin,
+            mission::open_mission_control,
             plugins::plugin_catalog,
             plugins::set_plugin_enabled,
             center::open_center,
             center::center_page,
             center::center_snapshot,
             center::center_action,
+            nook::nook_media,
+            nook::nook_validate,
+            nook::nook_copy,
+            nook::nook_reveal,
+            nook::nook_pick,
             center::center_audio,
             notices::center_notices,
             spaces::list_windows,

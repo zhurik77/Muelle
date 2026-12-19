@@ -554,6 +554,33 @@ fn aurora_migrates_to_liquid_glass_for_both_surfaces() -> Result<(), serde_json:
 }
 
 #[test]
+fn calendar_and_battery_are_opt_in_and_keep_their_own_positions() -> serde_json::Result<()> {
+    use DockWidget::{Battery, Calendar, Clock, Weather};
+    let old: Config = serde_json::from_str(r#"{"dockWidgetOrder":["weather","clock"]}"#)?;
+    assert!(!old.dock_calendar && !old.dock_battery);
+    let upgraded = Config {
+        dock_clock: true,
+        dock_battery: true,
+        dock_calendar: true,
+        ..old
+    };
+    assert_eq!(upgraded.dock_widgets(), [Weather, Clock, Calendar, Battery]);
+    let custom: Config = serde_json::from_str(
+        r#"{"dockCalendar":true,"dockBattery":true,"dockWidgetOrder":["battery","battery","clock","new","calendar","weather"]}"#,
+    )?;
+    assert_eq!(custom.dock_widgets(), [Battery, Calendar, Weather]);
+    let hidden = Config {
+        dock_calendar: false,
+        ..custom
+    };
+    assert_eq!(hidden.dock_widgets(), [Battery, Weather]);
+    let saved = serde_json::to_value(hidden)?;
+    assert_eq!(saved["dockBattery"], true);
+    assert_eq!(saved["dockCalendar"], false);
+    Ok(())
+}
+
+#[test]
 fn dock_clock_is_off_and_cards_keep_their_dragged_order() {
     use DockWidget::{Clock, Weather};
     let read = |json: &str| serde_json::from_str::<Config>(json).unwrap_or_default();

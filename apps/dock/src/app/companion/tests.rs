@@ -6,6 +6,39 @@ use crate::{
 };
 use anyhow::Result;
 
+#[test]
+fn hover_lift_tracks_zoom_and_previews_on_each_dock_edge() {
+    use muelle_core::frame::{DockEdge, Frame};
+    use windows::Win32::Foundation::RECT;
+
+    let area = RECT {
+        left: -460,
+        right: -300,
+        top: -600,
+        bottom: -440,
+    };
+    let popup = RECT {
+        left: -570,
+        right: -190,
+        top: -710,
+        bottom: -400,
+    };
+    // All three fixtures have 100 px available for zoom and labels.
+    for (edge, origin, step) in [
+        (DockEdge::Bottom, (-460., -500.), (0, -1)),
+        (DockEdge::Left, (-460., -600.), (1, 0)),
+        (DockEdge::Right, (-360., -600.), (-1, 0)),
+    ] {
+        let frame = Frame::new(edge, origin, 60.);
+        let lift = |amount, preview| dock_offset(frame, area, preview, amount);
+        assert_eq!(lift(0., None), (0, 0));
+        assert_eq!(lift(0.5, None), (step.0 * 50, step.1 * 50));
+        assert_eq!(lift(1., None), (step.0 * 100, step.1 * 100));
+        assert_eq!(lift(0., Some(popup)), (step.0 * 210, step.1 * 210));
+        assert_eq!(lift(1., Some(popup)), lift(0., Some(popup)));
+    }
+}
+
 fn mount(fixture: &mut Fixture) -> Result<Place> {
     let app = &mut fixture.app;
     app.config.mascot = true;

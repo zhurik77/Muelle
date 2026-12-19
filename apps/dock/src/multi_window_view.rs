@@ -267,6 +267,11 @@ pub struct Anchor {
 }
 
 impl MultiWindowView {
+    /// Screen space occupied by the open preview, including its backdrop.
+    pub(crate) fn bounds(&self) -> RECT {
+        self.layout.bounds
+    }
+
     pub fn refresh_backdrops(&self, gfx: &Gfx) -> Result<()> {
         if let Some(target) = &self.target {
             gfx.refresh_window_backdrops(self.hwnd, &target.Root()?.cast()?)?;

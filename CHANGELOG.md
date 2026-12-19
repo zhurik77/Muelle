@@ -10,6 +10,11 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- Mission Control adds live window previews, search, keyboard navigation and
+  Windows virtual desktop switching and creation.
+- Configure the interactive notch with media, a file shelf, notes and a
+  focus timer. Add calendar and power widgets to the Dock. The mascot
+  stays visible while icons magnify.
 - Opt into Muelle Ultimate for a persistent menu bar notch with adaptive
   metrics, Control Center, notification widgets and a local plugin catalog.
   FastLLM is an optional read-only plugin.
@@ -23,6 +28,11 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Mission Control añade vistas previas en vivo, búsqueda, navegación por
+  teclado y la opción de cambiar de escritorio virtual o crear uno.
+- Personaliza la muesca con música, archivos, notas y temporizador.
+  Añade el calendario y la batería al Dock. La mascota sigue visible
+  cuando se amplían los iconos.
 - Muelle Ultimate añade una muesca persistente con indicadores adaptables,
   el centro de control, widgets de notificaciones y un catálogo local.
   El complemento opcional FastLLM solo lee datos.

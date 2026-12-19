@@ -156,6 +156,9 @@ impl MenuBar {
             look: None,
             zones: Vec::new(),
             menu_hover: Default::default(),
+            nook_drag: super::nook_drag::Registration::new(hwnd)
+                .inspect_err(|error| muelle_shell::log::line(&format!("Nook OLE: {error}")))
+                .ok(),
             visible: true,
             auto_hide,
             hide_setting: auto_hide,
@@ -895,6 +898,7 @@ impl MenuBar {
 
 impl Drop for MenuBar {
     fn drop(&mut self) {
+        self.nook_drag = None;
         self.plugins.stop();
         self.music_meter = None;
         self.tray_registry = None;

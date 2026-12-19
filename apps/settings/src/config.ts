@@ -14,6 +14,7 @@ export type Language =
   | "ko"
   | "fa";
 export type IslandStyle = "notch" | "bubble";
+export type NookStyle = "full" | "compact" | "minimal";
 export type PlayerStyle = "classic" | "card";
 export type IslandPosition = "left" | "center" | "right";
 /** One capsule for every AI, or one each. */
@@ -26,7 +27,7 @@ export type GenieSpeed = "normal" | "fast" | "faster";
 /** Which apps open their window previews while hovered. */
 export type WindowPreviews = "always" | "multiple" | "never";
 /** A card at the Dock's end, after the apps. */
-export type DockWidget = "weather" | "clock";
+export type DockWidget = "weather" | "clock" | "calendar" | "battery";
 export type MascotCharacter =
   | "crab"
   | "cat"
@@ -203,6 +204,8 @@ export interface Config {
   weatherStyle?: WeatherStyle;
   /** The time and date in the Dock, beside the weather (issue #159). */
   dockClock?: boolean;
+  dockCalendar?: boolean;
+  dockBattery?: boolean;
   /** The cards' order, as dragged in the Dock. */
   dockWidgetOrder?: string[];
   weatherTemperatureUnit?: WeatherTemperatureUnit;
@@ -214,6 +217,9 @@ export interface Config {
   menuBarPlugins?: boolean;
   ultimate?: boolean;
   ultimateShortcuts?: boolean;
+  missionShortcut?: boolean;
+  nook?: boolean;
+  nookStyle?: NookStyle;
   /** The menu bar on every display, not only the primary one. */
   menuBarAllDisplays?: boolean;
   /** As on macOS, the bar of a display not in use dims. */

@@ -894,6 +894,18 @@ input:focus-visible {
 }
 
 .profile-foot .push { flex: none; margin-inline-start: auto; }
+.ultimate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 14px;
+}
+.ultimate-actions .push-primary {
+  background: #0768cf;
+  font-weight: 600;
+}
+.ultimate-actions .push:hover:not(:disabled) { filter: brightness(.94); }
 .preview-screen.desktop-profile { height: 100px; }
 .profile-bar, .profile-dock, .profile-window {
   position: absolute;
@@ -2322,6 +2334,7 @@ input:focus-visible {
 /* The Dock's end with its cards (issue #159): the weather's blue tile and
    the clock's quiet one, on the Dock's dark glass as in the Dock. */
 .preview-clock {
+  container-type: inline-size;
   width: auto;
   height: 96px;
   margin: 12px 12px 0;
@@ -2493,13 +2506,34 @@ input:focus-visible {
   filter: drop-shadow(0 1px 1px #0008);
 }
 
-.preview-clock:not([data-on]) .mini-clock {
-  opacity: .35;
-  filter: grayscale(1);
+.mini-calendar, .mini-battery {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 9px;
 }
 
-.preview-clock:not([data-on]) .mini-drag {
-  display: none;
+.mini-calendar {
+  width: 41px;
+  border-top: 8px solid #ee4343;
+  background: white;
+  color: #17171a;
+  font-weight: 650;
+  font-size: 17px;
+}
+
+.mini-battery {
+  width: 54px;
+  color: white;
+  background: rgba(0, 0, 0, .28);
+}
+
+@container (max-width: 555px) {
+  .clock-dock:has(.mini-calendar, .mini-battery) > i:nth-child(n+3) { display: none; }
+}
+
+@container (max-width: 430px) {
+  .clock-dock:has(.mini-calendar, .mini-battery) > i { display: none; }
 }
 
 .dock-item {

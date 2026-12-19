@@ -15,6 +15,15 @@ const COMPACT: f32 = 172.0;
 const IDLE: f32 = 98.0;
 const EDGE: f32 = 8.0;
 
+fn max_notch(style: muelle_config::NookStyle, monitor: bool) -> f32 {
+    use muelle_config::NookStyle::*;
+    match (style, monitor) {
+        (_, false) | (Minimal, _) => IDLE,
+        (Compact, true) => COMPACT,
+        (Full, true) => FULL,
+    }
+}
+
 type Zone = (f32, f32, Action);
 
 fn hover_at(zones: &[Zone], x: f32) -> Option<(f32, f32)> {
@@ -245,13 +254,13 @@ impl Row<'_> {
     }
 }
 
-fn menu_titles(language: Language) -> [&'static str; 3] {
+fn menu_titles(language: Language) -> [&'static str; 4] {
     match language {
-        Language::Ru => ["Окна", "Пространства", "Настройки"],
-        Language::Es => ["Ventanas", "Espacios", "Ajustes"],
-        Language::Fr => ["Fenêtres", "Espaces", "Réglages"],
-        Language::Pt => ["Janelas", "Espaços", "Ajustes"],
-        _ => ["Windows", "Spaces", "Settings"],
+        Language::Ru => ["Окна", "Обзор", "Пространства", "Настройки"],
+        Language::Es => ["Ventanas", "Mission Control", "Espacios", "Ajustes"],
+        Language::Fr => ["Fenêtres", "Mission Control", "Espaces", "Réglages"],
+        Language::Pt => ["Janelas", "Mission Control", "Espaços", "Ajustes"],
+        _ => ["Windows", "Mission Control", "Spaces", "Settings"],
     }
 }
 
@@ -271,20 +280,34 @@ impl MenuBar {
             ink: if look.light { Ink::Dark } else { Ink::Light },
         };
         let middle = (look.screen.right - look.screen.left) as f32 / 2.0;
-        let mut readings_drawn = false;
+        let style = if look.widgets.nook {
+            look.widgets.nook_style
+        } else {
+            muelle_config::NookStyle::Full
+        };
+        let limit = row.px(max_notch(style, look.monitor.is_some())) / 2.0;
+        let mut readings_drawn = style == muelle_config::NookStyle::Minimal;
         if look.widgets.island
             && self.triggers_span.width() <= 0.0
-            && let Some(span) = reserve_notch(gaps, middle, row.scale, look.monitor.is_some())
+            && let Some(mut span) = reserve_notch(gaps, middle, row.scale, look.monitor.is_some())
         {
+            span.left = span.left.max(middle - limit);
+            span.right = span.right.min(middle + limit);
             row.notch(span)?;
-            if let Some(lines) = &look.monitor {
+            if !readings_drawn && let Some(lines) = &look.monitor {
                 readings_drawn = row.readings(lines, span, true)?;
             }
-            self.zones
-                .push((span.left, span.right, Action::Ultimate("control")));
+            self.zones.push((
+                span.left,
+                span.right,
+                Action::Ultimate(if look.widgets.nook { "nook" } else { "control" }),
+            ));
         }
         let titles = menu_titles(look.language);
-        for (title, panel) in titles.into_iter().zip(["windows", "spaces", "settings"]) {
+        for (title, panel) in titles
+            .into_iter()
+            .zip(["windows", "mission", "spaces", "settings"])
+        {
             let item = gfx.text_brush_sized(title, row.scale, 13.0, false, row.ink)?;
             if let Some(x) =
                 super::plugins::place_label(&mut gaps[..1], item.width, row.px(ITEM_GAP))

@@ -1028,7 +1028,7 @@ mod tests {
         let history = History::default();
         let entries = [Entry::new(Kind::App, "Windows", "win.exe")];
         let rows = search("  >  ", &entries, &history, &settings());
-        assert_eq!(rows.len(), 6);
+        assert_eq!(rows.len(), 7);
         assert!(
             rows.iter().all(
                 |row| matches!(row.entry.kind, Kind::Command(_)) && row.entry.target.is_empty()
@@ -1043,6 +1043,15 @@ mod tests {
             assert!(Query::parse(query).word().is_none());
             assert!(Query::parse(query).content_search(true).is_none());
         }
+        for query in [">mission", ">mission control", ">обзор", ">рабочие столы"] {
+            let rows = search(query, &entries, &history, &settings());
+            assert_eq!(
+                rows[0].entry.kind,
+                Kind::Command(commands::Command::Mission)
+            );
+            assert_eq!(rows[0].entry.name, "Mission Control");
+            assert!(rows[0].entry.target.is_empty());
+        }
         let unknown = search("> cmd.exe", &entries, &history, &settings());
         assert_eq!(unknown.len(), 1);
         assert_eq!(unknown[0].entry.kind, Kind::Notice);
@@ -1051,6 +1060,35 @@ mod tests {
                 .entry
                 .kind,
             Kind::App
+        );
+    }
+
+    #[test]
+    fn mission_remains_discoverable_on_a_short_screen() {
+        let extras = Extras {
+            definition: None,
+            has_dictionary: false,
+            contents: &Contents::Pending,
+            max_rows: 2,
+            strings: &crate::strings::ENGLISH,
+        };
+        let rows = command_results("", &extras);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(
+            rows[0].entry.kind,
+            Kind::Command(commands::Command::Windows)
+        );
+        assert_eq!(
+            rows[1].entry.kind,
+            Kind::Command(commands::Command::Mission)
+        );
+        let alone = Extras {
+            max_rows: 1,
+            ..extras
+        };
+        assert_eq!(
+            command_results("обзор", &alone)[0].entry.kind,
+            rows[1].entry.kind
         );
     }
 

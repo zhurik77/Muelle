@@ -1,5 +1,13 @@
 use super::*;
 
+#[test]
+fn mission_has_a_dedicated_non_conflicting_shortcut() {
+    assert!(owns(MISSION));
+    assert_ne!(WINDOWS, MISSION);
+    assert_ne!(CYCLE, MISSION);
+    assert!(!owns(MISSION + 1));
+}
+
 fn window(hwnd: isize, app: &str) -> TrackedWindow {
     TrackedWindow {
         hwnd,

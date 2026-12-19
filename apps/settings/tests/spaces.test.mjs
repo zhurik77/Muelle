@@ -40,6 +40,7 @@ async function fixture(mode, { ru = false, overrides = {} } = {}) {
     restore_space: () => ({ restored: 1, total: 2 }),
     remove_space: () => [],
     switch_window: () => {},
+    open_mission_control: () => {},
     center_action: () => {},
     ...overrides,
   };
@@ -192,6 +193,41 @@ test("duplicate name preserves the typed value for correction", async () => {
 test("Task View requests the native action and closes the panel", async () => {
   const panel = await fixture("spaces");
   await panel.click("Task View");
+  assert.deepEqual(panel.calls.at(-1), ["center_action", { action: "task-view" }]);
+  assert.equal(panel.closed(), 1);
+});
+
+for (const mode of ["windows", "spaces"]) {
+  test(mode + " opens Mission Control without a path or arguments from the UI", async () => {
+    const panel = await fixture(mode);
+    await panel.click("Mission Control");
+    assert.deepEqual(panel.calls.at(-1), ["open_mission_control", undefined]);
+    assert.equal(panel.closed(), 1);
+  });
+}
+
+test("pending Mission Control keeps the panel until the dispatch finishes and disables duplicates", async () => {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const panel = await fixture("windows", { overrides: { open_mission_control: () => pending } });
+  await panel.click("Mission Control");
+  assert.equal(panel.closed(), 0);
+  for (const title of ["Mission Control", "Task View", "Refresh list"]) {
+    assert.equal(panel.find(node => node.props.title === title).disabled, true);
+  }
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(panel.closed(), 1);
+});
+
+test("Mission Control launch errors keep Task View usable", async () => {
+  const panel = await fixture("spaces", {
+    ru: true, overrides: { open_mission_control: () => Promise.reject("mission") },
+  });
+  await panel.click("Mission Control");
+  assert.equal(panel.closed(), 0);
+  assert.match(panel.status(), /Mission Control/);
+  await panel.click("Представление задач");
   assert.deepEqual(panel.calls.at(-1), ["center_action", { action: "task-view" }]);
   assert.equal(panel.closed(), 1);
 });

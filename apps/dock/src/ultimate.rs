@@ -13,7 +13,7 @@ use windows::Win32::{
     UI::{
         Input::KeyboardAndMouse::{
             MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey, VK_OEM_3,
-            VK_SPACE,
+            VK_SPACE, VK_UP,
         },
         WindowsAndMessaging::GetCursorPos,
     },
@@ -21,12 +21,17 @@ use windows::Win32::{
 
 const WINDOWS: usize = 0x4D55;
 const CYCLE: usize = WINDOWS + 1;
+const MISSION: usize = WINDOWS + 2;
 thread_local! {
-    static REGISTERED: Cell<[bool;2]> = const { Cell::new([false;2]) };
+    static REGISTERED: Cell<[bool;3]> = const { Cell::new([false;3]) };
     static ORDER: RefCell<Cycle> = RefCell::default();
 }
 
 pub fn open(target: &'static str) {
+    if target == "mission" {
+        crate::mission::launch();
+        return;
+    }
     static BUSY: AtomicBool = AtomicBool::new(false);
     if BUSY.swap(true, Ordering::AcqRel) {
         return;
@@ -56,13 +61,15 @@ pub fn open(target: &'static str) {
     }
 }
 
-pub fn sync_shortcuts(hwnd: HWND, enabled: bool) {
+pub fn sync_shortcuts(hwnd: HWND, enabled: bool, mission: bool) {
     let keys = [
         (WINDOWS, MOD_CONTROL | MOD_ALT, VK_SPACE),
         (CYCLE, MOD_ALT, VK_OEM_3),
+        (MISSION, MOD_CONTROL | MOD_ALT, VK_UP),
     ];
     let previous = REGISTERED.get();
     REGISTERED.set(std::array::from_fn(|i| {
+        let enabled = enabled && (keys[i].0 != MISSION || mission);
         if enabled == previous[i] {
             return enabled;
         }
@@ -85,10 +92,14 @@ pub fn sync_shortcuts(hwnd: HWND, enabled: bool) {
 }
 
 pub fn owns(id: usize) -> bool {
-    matches!(id, WINDOWS | CYCLE)
+    matches!(id, WINDOWS | CYCLE | MISSION)
 }
 
 pub fn hotkey(id: usize, tracker: &mut WindowTracker) {
+    if id == MISSION {
+        crate::mission::launch();
+        return;
+    }
     if id == WINDOWS {
         open("windows");
         return;

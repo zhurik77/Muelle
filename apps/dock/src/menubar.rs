@@ -24,6 +24,7 @@ mod keyboard;
 mod lifecycle;
 mod merged;
 mod music_visualizer;
+mod nook_drag;
 mod notice;
 mod paint;
 mod panels;
@@ -277,6 +278,8 @@ enum Action {
 pub struct MenuBarWidgets {
     /// Additional menus, persistent notch and grouped status items.
     pub ultimate: bool,
+    pub nook: bool,
+    pub nook_style: muelle_config::NookStyle,
     pub island_style: IslandStyle,
     /// Expand the music or AI usage island on hover (`Config::menu_bar_island_hover_expand`).
     pub island_hover_expand: bool,
@@ -327,6 +330,8 @@ impl Default for MenuBarWidgets {
     fn default() -> Self {
         Self {
             ultimate: false,
+            nook: false,
+            nook_style: muelle_config::NookStyle::Full,
             island_style: IslandStyle::Notch,
             island_hover_expand: false,
             music_visualizer: false,
@@ -891,6 +896,7 @@ pub struct MenuBar {
     /// Clickable spans, in window pixels.
     zones: Vec<(f32, f32, Action)>,
     menu_hover: ultimate::Hover,
+    nook_drag: Option<nook_drag::Registration>,
     visible: bool,
     /// Whether the bar hides now, until the pointer reaches the top edge:
     /// always with "Automatically hide", and with "Intelligent" while the

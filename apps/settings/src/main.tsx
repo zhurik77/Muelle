@@ -8,6 +8,8 @@ import "./center.css";
 import "./notifications.css";
 import "./plugin-catalog.css";
 import "./spaces.css";
+import "./nook.css";
+import "./nook-modules.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

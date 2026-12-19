@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     placeholder: "جستجو یا تایپ > برای نمایش فرمان‌ها",
     command_names: [
         "تعویض پنجره‌ها",
+        "Mission Control · نمای کلی پنجره‌ها",
         "مرکز کنترل",
         "افزونه‌ها",
         "فضاهای کاری",

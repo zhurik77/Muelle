@@ -14,7 +14,7 @@ import {
   type IconStyle,
   type GenieSpeed,
   type MascotCharacter,
-  type IslandStyle, type IslandPosition, type PlayerStyle,
+  type IslandStyle, type IslandPosition, type NookStyle, type PlayerStyle,
   type UsageGrouping, type UsageGauge, type ClockFormat,
   type Language,
   type UpdateInfo,
@@ -374,6 +374,8 @@ export function App() {
 
   const [iconPreview, setIconPreview] = useState<string | null>(null);
   const [iconProblem, setIconProblem] = useState<IconProblem | null>(null);
+  const [missionLaunch, setMissionLaunch] = useState<"idle" | "opening" | "failed">("idle");
+  const [panelFailed, setPanelFailed] = useState(false);
   const iconFile = config?.menuBarIconFile;
   useEffect(() => {
     let alive = true;
@@ -427,8 +429,23 @@ export function App() {
   const iconShown = config.menuBarCircle ?? true;
   const ownMenuBarTheme = config.menuBarAppearance != null;
   const islandAvailable = config.menuBar && (config.ultimate || config.menuBarMusic || config.aiUsage);
-  const openPanel = (page: "control" | "plugins") =>
-    invoke("open_center", { page }).catch(logError("open panel"));
+  const openPanel = async (page: "control" | "plugins" | "nook") => {
+    setPanelFailed(false);
+    if (!await flushSettings()) return;
+    try { await invoke("open_center", { page }); }
+    catch (error) {
+      logError("open panel")(error);
+      setPanelFailed(true);
+    }
+  };
+  const nookOn = !!(config.ultimate && config.nook && config.menuBar && (config.menuBarIsland ?? true));
+  const configureNook = () => nookOn ? openPanel("nook") : setSection("island");
+  const openMission = () => {
+    setMissionLaunch("opening");
+    invoke("open_mission_control").then(() => setMissionLaunch("idle")).catch(() => setMissionLaunch("failed"));
+  };
+  const shortcuts = config.ultimateShortcuts ?? true;
+  const missionShortcut = config.missionShortcut ?? true;
   // The idle Ultimate notch is always centered. Position, player style and
   // hover settings only apply when media or AI can occupy the island.
   const islandShown = islandAvailable && (config.menuBarMusic || config.aiUsage) && (config.menuBarIsland ?? true);
@@ -596,14 +613,24 @@ export function App() {
                     onChange={(ultimate) => update({ ultimate })} />
                 </Row>
                 {config.ultimate && <>
-                  <Row label={"Ctrl + Alt + Space · Alt + `"} hint={t.ultimateKeys}>
-                    <Toggle label={"Ctrl + Alt + Space · Alt + `"} checked={config.ultimateShortcuts ?? true}
+                  <Row label={t.ultimateKeyboard} hint={t.ultimateKeys + " (Ctrl + Alt + Space · Alt + `)"}>
+                    <Toggle label={t.ultimateKeyboard} checked={shortcuts}
                       onChange={(ultimateShortcuts) => update({ ultimateShortcuts })} />
                   </Row>
-                  <div className="profile-foot">
+                  <SubRow label="Mission Control · Ctrl + Alt + ↑" hint={t.missionHelp} open={shortcuts}>
+                    <Toggle label="Mission Control · Ctrl + Alt + ↑" checked={missionShortcut}
+                      disabled={!shortcuts} onChange={(missionShortcut) => update({ missionShortcut })} />
+                  </SubRow>
+                  <div className="ultimate-actions">
+                    <button className="push push-primary" type="button" onClick={openMission}
+                      aria-keyshortcuts={shortcuts && missionShortcut ? "Control+Alt+ArrowUp" : undefined}
+                      disabled={missionLaunch === "opening"}>Mission Control</button>
                     <button className="push" type="button" onClick={() => openPanel("control")}>{t.controlCenter}</button>
                     <button className="push" type="button" onClick={() => openPanel("plugins")}>{t.pluginCatalog}</button>
+                    <button className="push" type="button" onClick={configureNook}>{t.nookSettings}</button>
                   </div>
+                  {missionLaunch === "failed" && <p className="card-note row-hint" role="alert">{t.missionUnavailable}</p>}
+                  {panelFailed && <p className="card-note row-hint" role="alert">{t.panelUnavailable}</p>}
                 </>}
               </Card>
               <Card>
@@ -932,10 +959,13 @@ export function App() {
               <div id="weather-settings">
                 <WeatherSettings config={config} texts={t} onChange={update} wallpaper={wallpaper} />
               </div>
-              <Card>
+              <Card title={t.dockWidgets}>
                 <DockClockPreview
                   on={config.dockClock ?? false}
+                  calendar={config.dockCalendar ?? false}
+                  battery={config.dockBattery ?? false}
                   weather={config.weather ?? true}
+                  compact={config.weatherCompact ?? false}
                   weatherStyle={config.weatherStyle ?? "sky"}
                   order={dockWidgets(config.dockWidgetOrder)}
                   locale={config.language === "auto" ? navigator.language : config.language}
@@ -947,6 +977,14 @@ export function App() {
                     checked={config.dockClock ?? false}
                     onChange={(dockClock) => update({ dockClock })}
                   />
+                </Row>
+                <Row label={t.dockCalendar} hint={t.dockCalendarHint}>
+                  <Toggle label={t.dockCalendar} checked={config.dockCalendar ?? false}
+                    onChange={(dockCalendar) => update({ dockCalendar })} />
+                </Row>
+                <Row label={t.dockBattery} hint={t.dockBatteryHint}>
+                  <Toggle label={t.dockBattery} checked={config.dockBattery ?? false}
+                    onChange={(dockBattery) => update({ dockBattery })} />
                 </Row>
               </Card>
               <Card>
@@ -1243,9 +1281,28 @@ export function App() {
             </>
           ) : section === "island" ? (
             <>
+              {config.ultimate && <Card>
+                <Row label={t.nook} hint={t.nookHint}>
+                  <Toggle label={t.nook} checked={nookOn}
+                    onChange={(nook) => update(nook ? { nook, menuBar: true, menuBarIsland: true } : { nook })} />
+                </Row>
+                {nookOn && config.menuBarSystemMonitor && <Row label={t.nookStyle} stacked>
+                  <Segmented<NookStyle> label={t.nookStyle} value={config.nookStyle ?? "full"}
+                    options={[
+                      { value: "full", label: t.nookFull },
+                      { value: "compact", label: t.nookCompact },
+                      { value: "minimal", label: t.nookMinimal },
+                    ]}
+                    onChange={(nookStyle) => update({ nookStyle })} />
+                </Row>}
+                {nookOn && <div className="ultimate-actions">
+                  <button className="push" type="button" onClick={configureNook}>{t.nookSettings}</button>
+                  {panelFailed && <span className="row-hint" role="alert">{t.panelUnavailable}</span>}
+                </div>}
+              </Card>}
               <Card title={t.groupBehavior}>
-                {islandAvailable ? null : <p className="card-note row-hint">{t.islandNeeds}</p>}
-                <SubRow label={t.islandShow} hint={config.ultimate ? t.idleNotch : t.islandShowHint} open={islandAvailable}>
+                {islandAvailable ? null : <p className="card-note row-hint">{config.ultimate ? t.nookNeedsBar : t.islandNeeds}</p>}
+                <SubRow label={t.islandShow} hint={nookOn ? undefined : config.ultimate ? t.idleNotch : t.islandShowHint} open={islandAvailable}>
                   <Toggle
                     label={t.islandShow}
                     checked={config.menuBarIsland ?? true}

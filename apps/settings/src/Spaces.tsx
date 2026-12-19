@@ -7,6 +7,7 @@ type Layout = { name: string; count: number };
 type Report = { restored: number; total: number };
 
 const failures: Record<string, [string, string]> = {
+  mission: ["Не удалось открыть Mission Control. Попробуйте «Представление задач».", "Could not open Mission Control. Try Task View."],
   name: ["Введите название до 40 символов", "Use a name up to 40 characters long"],
   duplicate: ["Это название уже занято", "That name is already in use"],
   empty: ["Выберите хотя бы одно окно", "Choose at least one window"],
@@ -17,8 +18,9 @@ const failures: Record<string, [string, string]> = {
   missing: ["Раскладка удалена. Обновите список", "Layout removed. Refresh the list"],
 };
 
-function Mark({ glyph }: { glyph: "refresh" | "view" | "search" | "delete" | "layout" }) {
+function Mark({ glyph }: { glyph: "refresh" | "view" | "search" | "delete" | "layout" | "mission" }) {
   const paths = {
+    mission: "M2 3h7v5H2zm10 0h6v9h-6zM2 11h7v6H2zm10 4h6v2h-6z",
     refresh: "M16.5 9a7 7 0 1 0 .1 4M16.5 4v5h-5",
     view: "M4 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 4v12M11 8h4m-4 4h2",
     search: "M14 8.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Zm-1.6 3.9L17 17",
@@ -245,6 +247,10 @@ function SpacePanel({ mode, ru, close }: Props) {
         : (ru ? "Раскладки действуют для открытых окон" : "Layouts apply to open windows"))}
     </div>
     <div className="sp-toolbar">
+      <button className="sp-button sp-primary" type="button" title="Mission Control" disabled={busy}
+        onClick={() => void run(async () => { await invoke("open_mission_control"); close(); })}>
+        <Mark glyph="mission" />Mission Control
+      </button>
       <button className="sp-button" type="button" title={view} disabled={busy} onClick={() => {
         void run(async () => { await invoke("center_action", { action: "task-view" }); close(); });
       }}><Mark glyph="view" />{view}</button>

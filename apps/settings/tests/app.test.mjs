@@ -103,6 +103,9 @@ function fixture(section = "menubar", config = {}, save = async () => { }, galle
           case "open_weather_location_settings": weatherCalls.push("privacy"); return;
           case "open_weather_attribution": weatherCalls.push("source"); return;
           case "get_config": return { ...loaded };
+          case "open_mission_control": return galleryNative.mission?.(args);
+          case "open_center": return galleryNative.panel?.(args);
+          case "log_frontend_error": return galleryNative.logs?.push(args);
           case "settings_target": { const target = settingsTarget; settingsTarget = null; return target; }
           case "get_autostart": return false;
           case "windows_preferences": return {
@@ -225,10 +228,84 @@ test("switching desktop profiles uses one save each and undo returns to the cust
 test("Ultimate can be used without registering switcher shortcuts", async () => {
   const view = fixture("appearance", { ultimate: false, ultimateShortcuts: true });
   view.change("Muelle Ultimate", true);
-  view.change("Ctrl + Alt + Space · Alt + `", false);
+  view.change(texts.en.ultimateKeyboard, false);
   await view.advance(40);
   assert.equal(view.calls.at(-1).ultimate, true);
   assert.equal(view.calls.at(-1).ultimateShortcuts, false);
+});
+
+test("Mission Control shortcut has a separate preference and inherits the master switch", async () => {
+  const commands = [];
+  const view = fixture("appearance", { ultimate: true }, undefined, {
+    mission: args => commands.push(args),
+  });
+  const advertisesShortcut = () => renderToStaticMarkup(view.body()).includes('aria-keyshortcuts="Control+Alt+ArrowUp"');
+  assert.ok(advertisesShortcut());
+  view.change("Mission Control · Ctrl + Alt + ↑", false);
+  await view.advance(40);
+  assert.equal(view.calls.at(-1).missionShortcut, false);
+  assert.ok(!advertisesShortcut());
+  view.change("Mission Control · Ctrl + Alt + ↑", true);
+  view.change(texts.en.ultimateKeyboard, false);
+  await view.advance(40);
+  assert.equal(view.calls.at(-1).missionShortcut, true);
+  assert.ok(!advertisesShortcut());
+  view.button("Mission Control");
+  await settle();
+  assert.deepEqual(commands, [undefined]);
+  view.change(texts.en.ultimateKeyboard, true);
+  assert.ok(advertisesShortcut());
+});
+
+test("Mission Control launch errors show actionable localized feedback", async () => {
+  const view = fixture("appearance", { ultimate: true, language: "ru" }, undefined, {
+    mission: () => Promise.reject("private error"),
+  });
+  view.button("Mission Control");
+  await settle();
+  const html = renderToStaticMarkup(view.body());
+  assert.ok(html.includes(texts.ru.missionUnavailable));
+  assert.ok(!html.includes("private error"));
+});
+
+test("Dock window visibility and minimize effects still save separately from Mission Control", async () => {
+  const t = texts.en;
+  const view = fixture("windows", { ultimate: true, missionShortcut: true, showMinimized: false });
+  view.change(t.windowPreviews, "always");
+  view.change(t.showOtherWorkspaces, true);
+  view.change(t.showMinimized, true);
+  view.change(t.genieSpeed, "fast");
+  await view.advance(40);
+  assert.deepEqual(view.calls, [{
+    windowPreviews: "always", showOtherWorkspaces: true, showMinimized: true, genieSpeed: "fast",
+  }]);
+  view.change(t.genie, false);
+  await view.advance(40);
+  assert.deepEqual(view.calls.at(-1), { genie: false });
+});
+
+test("the Ultimate actions open distinct panels and recover from a failed launch", async () => {
+  const t = texts.ru;
+  const panels = [], logs = [];
+  const view = fixture("appearance", { language: "ru", ultimate: true, nook: true }, undefined, {
+    logs, panel: ({ page }) => {
+      panels.push(page);
+      if (panels.length === 1) throw new Error("backend details");
+    },
+  });
+  view.button(t.controlCenter);
+  await settle();
+  const error = renderToStaticMarkup(view.body());
+  assert.ok(error.includes(t.panelUnavailable));
+  assert.ok(!error.includes("backend details"));
+  assert.equal(logs.length, 1);
+  for (const label of [t.controlCenter, t.pluginCatalog, t.nookSettings]) {
+    view.button(label);
+    await settle();
+    assert.ok(!renderToStaticMarkup(view.body()).includes(t.panelUnavailable));
+  }
+  assert.deepEqual(panels, ["control", "control", "plugins", "nook"]);
+  assert.deepEqual(view.calls, []);
 });
 
 test("the idle notch is independent of music without inert player options", async () => {
@@ -240,6 +317,115 @@ test("the idle notch is independent of music without inert player options", asyn
   view.change(texts.en.islandShow, false);
   await view.advance(40);
   assert.equal(view.calls.at(-1).menuBarIsland, false);
+});
+
+test("enabling the interactive notch restores the bar in one patch, and opens only on request", async () => {
+  const t = texts.ru;
+  const panels = [];
+  const view = fixture("island", { language: "ru", ultimate: true, menuBar: false,
+    menuBarIsland: false, menuBarSystemMonitor: true, menuBarMusic: false, aiUsage: false },
+    undefined, { panel: args => panels.push(args) });
+  assert.ok(t.nook && t.nookStyle && t.nookSettings);
+  view.change(t.nook, true);
+  await view.advance(40);
+  assert.deepEqual(view.calls, [{ nook: true, menuBar: true, menuBarIsland: true }]);
+  assert.equal(panels.length, 0);
+  for (const style of ["compact", "minimal", "full"]) {
+    view.change(t.nookStyle, style);
+    await view.advance(40);
+    assert.deepEqual(view.calls.at(-1), { nookStyle: style });
+  }
+  view.button(t.nookSettings);
+  await settle();
+  assert.deepEqual(panels, [{ page: "nook" }]);
+  view.change(t.nook, false);
+  await view.advance(40);
+  assert.deepEqual(view.calls.at(-1), { nook: false });
+});
+
+test("opening the notch waits for pending changes and retries a failed write first", async () => {
+  const t = texts.en;
+  const actions = [];
+  const view = fixture("island", { ultimate: true, menuBarSystemMonitor: true },
+    async patch => {
+      actions.push(patch);
+      if (actions.length === 1) throw new Error("disk busy");
+    },
+    { panel: ({ page }) => actions.push(page) });
+  view.change(t.nook, true);
+  view.change(t.nookStyle, "compact");
+  view.button(t.nookSettings);
+  await settle();
+  const patch = { nook: true, menuBar: true, menuBarIsland: true, nookStyle: "compact" };
+  assert.deepEqual(actions, [patch]);
+  assert.ok(renderToStaticMarkup(view.body()).includes(t.saveError));
+  view.button(t.nookSettings);
+  await settle();
+  assert.deepEqual(actions, [patch, patch, "nook"]);
+  assert.ok(!renderToStaticMarkup(view.body()).includes(t.saveError));
+});
+
+test("the notch respects monitoring opt-out and Appearance offers configuration without enabling it", async () => {
+  const t = texts.en;
+  const config = { ultimate: true, menuBarIsland: true, menuBarSystemMonitor: false };
+  const view = fixture("appearance", config);
+  view.button(t.nookSettings);
+  await view.advance(40);
+  assert.deepEqual(view.calls, []);
+  assert.ok(renderToStaticMarkup(view.body()).includes(t.nook));
+  view.change(t.nook, true);
+  await view.advance(40);
+  const html = renderToStaticMarkup(view.body());
+  assert.ok(!html.includes(t.nookStyle));
+  assert.ok(!html.includes(t.idleNotch));
+  assert.ok(!("menuBarSystemMonitor" in view.calls.at(-1)));
+  assert.ok(!renderToStaticMarkup(fixture("island", { ...config, ultimate: false }).body()).includes(t.nook));
+});
+
+test("media controls coexist with the interactive notch and keep a separate style", async () => {
+  const t = texts.en;
+  const view = fixture("island", {
+    ultimate: true, nook: true, menuBarMusic: true, menuBarSystemMonitor: true,
+  });
+  view.change(t.islandStyle, "bubble");
+  view.change(t.islandPosition, "left");
+  view.change(t.islandHoverExpand, true);
+  view.change(t.musicVisualizer, true);
+  view.change(t.menuBarIslandCoverTint, true);
+  view.change(t.nookStyle, "minimal");
+  await view.advance(40);
+  assert.deepEqual(view.calls, [{
+    menuBarIslandStyle: "bubble", menuBarIslandPosition: "left", menuBarIslandHoverExpand: true,
+    menuBarMusicVisualizer: true, menuBarIslandCoverTint: true, nookStyle: "minimal",
+  }]);
+  const menu = fixture("menubar", { ultimate: true, nook: true, menuBarSystemMonitor: true });
+  menu.change(t.menuBarSystemMonitor, false);
+  await menu.advance(40);
+  assert.deepEqual(menu.calls, [{ menuBarSystemMonitor: false }]);
+});
+
+test("Dock calendar and battery are opt-in, obey saved order and do not touch weather or clock", async () => {
+  const t = texts.en;
+  const view = fixture("dock", { dockWidgetOrder: ["battery", "calendar", "clock", "weather"], weather: false, dockClock: false });
+  const html = () => renderToStaticMarkup(view.body());
+  assert.ok(t.dockBattery && t.dockCalendar);
+  assert.ok(!html().includes("mini-battery"));
+  assert.ok(!html().includes("mini-calendar"));
+  view.change(t.dockCalendar, true);
+  view.change(t.dockBattery, true);
+  await view.advance(40);
+  assert.deepEqual(view.calls, [{ dockCalendar: true, dockBattery: true }]);
+  const rendered = html();
+  assert.ok(rendered.indexOf("mini-battery") !== -1 && rendered.indexOf("mini-battery") < rendered.indexOf("mini-calendar"));
+  assert.ok(!rendered.includes("mini-clock"));
+  view.change(t.dockClock, true);
+  await view.advance(40);
+  const withClock = html();
+  assert.ok(withClock.indexOf("mini-clock") > withClock.indexOf("mini-calendar"));
+  assert.deepEqual(view.calls.at(-1), { dockClock: true });
+  const { dockWidgets } = view.module("visuals.tsx");
+  assert.deepEqual(dockWidgets(), ["clock", "weather", "calendar", "battery"]);
+  assert.deepEqual(dockWidgets(["calendar", "clock", "missing", "clock"]), ["calendar", "weather", "clock", "battery"]);
 });
 
 test("local plugins require an explicit switch and the menu bar", async () => {

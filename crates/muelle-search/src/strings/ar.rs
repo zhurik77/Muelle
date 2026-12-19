@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     placeholder: "ابحث أو اكتب > لعرض الأوامر",
     command_names: [
         "تبديل النوافذ",
+        "Mission Control · نظرة عامة على النوافذ",
         "مركز التحكم",
         "الإضافات",
         "مساحات العمل",

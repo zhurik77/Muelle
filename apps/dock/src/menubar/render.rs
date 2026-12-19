@@ -681,6 +681,9 @@ impl MenuBar {
             bottom: screen.top + height as i32,
             ..screen
         };
+        if let Some(drag) = &self.nook_drag {
+            drag.update(self.bounds, &self.zones);
+        }
         self.scale = scale;
         let clickable_height = if self.panel_span.width() > 0.0 {
             panel_bottom

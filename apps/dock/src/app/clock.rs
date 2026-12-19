@@ -1,6 +1,5 @@
-//! The cards at the Dock's end: the clock's lifecycle (issue #159), and
-//! dragging either card along the Dock to put it before or after the other.
-//! The clock wakes once a minute, on the minute, and only while it shows.
+//! Dock cards share input, drag order, and stacking. Local cards share one
+//! minute timer. Weather retains its own network and popup lifecycle.
 use super::{
     App, CLOCK_TIMER, HIDE_DELAY_MS, HIDE_TIMER, MenuItem, MenuRequest, MenuTarget, Outside, Stage,
 };
@@ -19,16 +18,50 @@ use windows::Win32::{
 
 const DATE_SETTINGS: u32 = 1;
 const HIDE: u32 = 2;
+const HIDE_CALENDAR: u32 = 3;
+const HIDE_BATTERY: u32 = 4;
+const POWER_SETTINGS: u32 = 5;
+
+const LOCAL: [DockWidget; 3] = [DockWidget::Clock, DockWidget::Calendar, DockWidget::Battery];
+pub(super) type Places = [Option<Placement>; LOCAL.len()];
+
+fn slot_for(widget: DockWidget) -> Option<usize> {
+    LOCAL.iter().position(|&w| widget == w)
+}
 
 #[derive(Default)]
 pub(super) struct State {
-    card: Option<Card>,
-    pub(super) hovering: bool,
-    /// The minute the timer is set to end.
+    slots: [Slot; LOCAL.len()],
     armed: Option<u64>,
-    /// The minute a card failed to draw: no retry until the next one.
-    failed: Option<u64>,
     pub(super) drag: Option<CardDrag>,
+}
+
+#[derive(Default)]
+struct Slot {
+    card: Option<Card>,
+    hovering: bool,
+    /// Suppress retries for just this card until the next minute.
+    failed: Option<u64>,
+}
+
+impl Slot {
+    fn display(&mut self, gfx: &crate::gfx::Gfx, widget: DockWidget, key: Key) -> Result<()> {
+        // A move with the Dock must never format dates or query the battery.
+        match &mut self.card {
+            Some(card) if card.key.same_surface(key) => return card.reposition(key),
+            _ if self.failed == Some(key.revision) => return Ok(()),
+            _ => {}
+        }
+        let face: Box<dyn crate::weather::Face> = match widget {
+            DockWidget::Calendar => Box::new(crate::clock::Calendar::today()),
+            DockWidget::Battery => Box::new(crate::clock::Power::now()),
+            _ => Box::new(crate::clock::Face::now(key.placement.compact)),
+        };
+        match &mut self.card {
+            Some(card) => card.update(gfx, key, face.as_ref()),
+            None => Card::new(gfx, key, face.as_ref()).map(|card| self.card = Some(card)),
+        }
+    }
 }
 
 /// A card following the pointer along the Dock.
@@ -42,18 +75,18 @@ pub(super) struct CardDrag {
     from: (f32, f32),
 }
 
-/// Where the weather and the clock sit this frame, `right` being the Dock's
+/// Where the cards sit this frame, `right` being the Dock's
 /// end as magnified and `slide` how far it has slid away.
 pub(super) fn card_places(
     stage: &Stage,
     drag: Option<&CardDrag>,
     right: f32,
     slide: f32,
-) -> (Option<Placement>, Option<Placement>) {
+) -> (Option<Placement>, Places) {
     let order = drag.map_or(&stage.key.widgets, |drag| &drag.order);
     let (edge, compact) = (stage.frame.edge, stage.key.weather_compact);
     let run = cards_length(order, stage.icon, edge, compact);
-    let (mut weather, mut clock) = (None, None);
+    let (mut weather, mut clock) = (None, Places::default());
     for (widget, start, length) in card_spans(order, stage.icon, edge, compact) {
         let start = match drag {
             Some(drag) if drag.widget == widget => drag.at,
@@ -74,8 +107,11 @@ pub(super) fn card_places(
                     ..place
                 })
             }
-            DockWidget::Clock => clock = place,
-            DockWidget::Unknown => {}
+            local => {
+                if let Some(i) = slot_for(local) {
+                    clock[i] = place;
+                }
+            }
         }
     }
     (weather, clock)
@@ -130,30 +166,33 @@ fn pointer() -> POINT {
     point
 }
 
-/// Order in which retained Dock cards are raised above the Dock visual/input
-/// windows: always both cards, with an actively dragged card raised last so it
-/// stays on top of its sibling.
-fn card_raise_order(dragged: Option<DockWidget>) -> [DockWidget; 2] {
-    match dragged {
-        Some(DockWidget::Weather) => [DockWidget::Clock, DockWidget::Weather],
-        _ => [DockWidget::Weather, DockWidget::Clock],
+/// Always raise the dragged card last, above its siblings.
+fn card_raise_order(dragged: Option<DockWidget>) -> [DockWidget; 4] {
+    use DockWidget::{Battery, Calendar, Clock, Weather};
+    let mut order = [Weather, Clock, Calendar, Battery];
+    if let Some(i) = order.iter().position(|&w| Some(w) == dragged) {
+        order[i..].rotate_left(1);
     }
+    order
 }
 
 impl App {
+    fn live_card(&self, widget: DockWidget) -> Option<&Card> {
+        if widget == DockWidget::Weather {
+            self.weather.card.as_ref()
+        } else {
+            self.clock.slots[slot_for(widget)?].card.as_ref()
+        }
+    }
+
     pub(super) fn clock_holds_open(&self) -> bool {
-        self.clock.hovering || self.clock.drag.is_some()
+        self.clock.slots.iter().any(|slot| slot.hovering) || self.clock.drag.is_some()
     }
 
     pub(super) fn raise_cards(&self) {
         let dragged = self.clock.drag.as_ref().map(|drag| drag.widget);
         for widget in card_raise_order(dragged) {
-            let card = match widget {
-                DockWidget::Weather => self.weather.card.as_ref(),
-                DockWidget::Clock => self.clock.card.as_ref(),
-                DockWidget::Unknown => None,
-            };
-            if let Some(card) = card {
+            if let Some(card) = self.live_card(widget) {
                 card.raise();
             }
         }
@@ -165,141 +204,119 @@ impl App {
         card_raise_order(dragged)
             .into_iter()
             .rev()
-            .filter_map(|widget| match widget {
-                DockWidget::Weather => self.weather.card.as_ref().map(Card::hwnd),
-                DockWidget::Clock => self.clock.card.as_ref().map(Card::hwnd),
-                DockWidget::Unknown => None,
-            })
+            .filter_map(|widget| self.live_card(widget).map(Card::hwnd))
             .collect()
     }
 
     pub(super) fn refresh_clock_backdrops(&self) -> Result<()> {
-        if let Some(card) = &self.clock.card {
+        for card in self.clock.slots.iter().filter_map(|s| s.card.as_ref()) {
             card.refresh_backdrops(&self.gfx)?;
         }
         Ok(())
     }
 
     pub(super) fn clock_resumed(&mut self) {
-        self.clock.failed = None;
+        for slot in &mut self.clock.slots {
+            slot.failed = None;
+        }
         self.clock.armed = None;
         self.sync_clock();
     }
 
     pub(super) fn sync_clock(&mut self) {
-        let shown = self.config.dock_clock && self.cards_allowed();
-        let Some(stage) = self.stage.as_ref().filter(|_| shown) else {
-            self.suspend_clock();
+        let enabled = [
+            self.config.dock_clock,
+            self.config.dock_calendar,
+            self.config.dock_battery,
+        ];
+        if !enabled.contains(&true)
+            && self.clock.armed.is_none()
+            && self.clock.slots.iter().all(|slot| slot.card.is_none())
+        {
             return;
-        };
-        let Some(placement) = stage.clock_place else {
-            self.suspend_clock();
-            return;
-        };
+        }
+        let stage = self.stage.as_ref().filter(|_| self.cards_allowed());
         let (minute, wait) = minute_now();
-        let key = Key {
-            placement,
-            screen: stage.key.screen,
-            look: stage.key.look,
-            scale: stage.scale,
-            revision: minute,
-            language: crate::strings::language(),
-            temperature_unit: self.config.weather_temperature_unit,
-            // The clock is always on the glass.
-            style: muelle_config::WeatherStyle::Glass,
-        };
-        if key.visible_bounds().is_none() {
-            self.suspend_clock();
-            return;
-        }
-        let result = match &mut self.clock.card {
-            // Moving with the Dock: no text is formatted or drawn.
-            Some(card) if card.key.same_surface(key) => card.reposition(key),
-            _ if self.clock.failed == Some(minute) => return,
-            Some(card) => card.update(&self.gfx, key, &crate::clock::Face::now(placement.compact)),
-            None => Card::new(&self.gfx, key, &crate::clock::Face::now(placement.compact))
-                .map(|card| self.clock.card = Some(card)),
-        };
-        if let Err(error) = result {
-            self.suspend_clock();
-            self.clock.failed = Some(minute);
-            // Keep the minute timer armed so a transient graphics failure
-            // recovers automatically on the next minute without polling.
-            self.clock.armed = Some(minute);
-            // SAFETY: Our own window, on its thread; the same id replaces it.
-            unsafe { SetTimer(Some(self.input), CLOCK_TIMER, wait, None) };
-            crate::recovery::graphics_error(&error);
-            muelle_shell::log::line(&format!("tarjeta del reloj: {error:#}"));
-            return;
-        }
-        self.clock.failed = None;
-        if self.clock.armed != Some(minute) {
-            self.clock.armed = Some(minute);
-            self.queue_weather_graphics_trim();
-            // SAFETY: Our own window, on its thread; the same id replaces it.
-            unsafe { SetTimer(Some(self.input), CLOCK_TIMER, wait, None) };
-        }
-    }
-
-    fn suspend_clock(&mut self) {
-        let released = self.clock.card.take().is_some();
-        self.clock.drag = self
-            .clock
-            .drag
-            .take()
-            .filter(|drag| drag.widget != DockWidget::Clock);
-        if self.clock.armed.take().is_some() {
-            // SAFETY: Our own window, on its thread.
-            unsafe {
-                let _ = KillTimer(Some(self.input), CLOCK_TIMER);
+        let (mut active, mut released, mut left) = (false, false, false);
+        for (i, (widget, shown)) in LOCAL.into_iter().zip(enabled).enumerate() {
+            let key = stage.filter(|_| shown).and_then(|stage| {
+                Some(Key {
+                    placement: stage.clock_places[i]?,
+                    screen: stage.key.screen,
+                    look: stage.key.look,
+                    scale: stage.scale,
+                    revision: minute,
+                    language: crate::strings::language(),
+                    temperature_unit: self.config.weather_temperature_unit,
+                    style: muelle_config::WeatherStyle::Glass,
+                })
+            });
+            let slot = &mut self.clock.slots[i];
+            if let Some(key) = key.filter(|key| key.visible_bounds().is_some()) {
+                active = true;
+                match slot.display(&self.gfx, widget, key) {
+                    Ok(()) => continue,
+                    Err(error) => {
+                        slot.failed = Some(minute);
+                        crate::recovery::graphics_error(&error);
+                        muelle_shell::log::line(&format!("tarjeta {widget:?}: {error:#}"));
+                    }
+                }
+            }
+            released |= slot.card.take().is_some();
+            left |= std::mem::take(&mut slot.hovering);
+            if self.clock.drag.as_ref().is_some_and(|d| d.widget == widget) {
+                self.clock.drag = None;
             }
         }
-        if released {
-            self.queue_weather_graphics_trim();
-        }
-        if std::mem::take(&mut self.clock.hovering) && self.config.hides_automatically() {
+        self.sync_clock_timer(active, minute, wait, released);
+        if left && self.config.hides_automatically() {
             // SAFETY: Our own window, on its thread.
             unsafe { SetTimer(Some(self.input), HIDE_TIMER, HIDE_DELAY_MS, None) };
         }
     }
 
+    fn sync_clock_timer(&mut self, active: bool, minute: u64, wait: u32, released: bool) {
+        let arm = active && self.clock.armed != Some(minute);
+        if arm {
+            self.clock.armed = Some(minute);
+            // SAFETY: Our own window, on its thread. Replaces an older timer.
+            unsafe { SetTimer(Some(self.input), CLOCK_TIMER, wait, None) };
+        } else if !active && self.clock.armed.take().is_some() {
+            // SAFETY: Our own window, on its thread.
+            unsafe {
+                let _ = KillTimer(Some(self.input), CLOCK_TIMER);
+            }
+        }
+        if released || arm {
+            self.queue_weather_graphics_trim();
+        }
+    }
+
     pub(super) fn clock_tick(&mut self) -> Result<()> {
-        self.clock.armed = None;
-        self.clock.failed = None;
         // SAFETY: Our own window, on its thread.
         unsafe {
             let _ = KillTimer(Some(self.input), CLOCK_TIMER);
         }
-        self.sync_clock();
+        self.clock_resumed();
         Ok(())
     }
 
     /// Re-arms the pointer's leave tracking after a menu held it.
     pub(super) fn clock_after_menu(&mut self, pointer: HWND) {
-        self.clock.hovering = self
-            .clock
-            .card
-            .as_ref()
-            .is_some_and(|card| card.track_after_menu(pointer == card.hwnd()));
+        for slot in &mut self.clock.slots {
+            slot.hovering = slot
+                .card
+                .as_ref()
+                .is_some_and(|card| card.track_after_menu(pointer == card.hwnd()));
+        }
     }
 
-    /// A card's window told something: the clock's, or a drag of either.
     pub(super) fn card_event(&mut self, source: HWND, event: usize) -> Result<Option<Outside>> {
-        let widget = if self
-            .clock
-            .card
-            .as_ref()
-            .is_some_and(|card| card.hwnd() == source)
-        {
-            DockWidget::Clock
-        } else if self
-            .weather
-            .card
-            .as_ref()
-            .is_some_and(|card| card.hwnd() == source)
-        {
-            DockWidget::Weather
-        } else {
+        let Some(widget) = DockWidget::ALL.into_iter().find(|&widget| {
+            self.live_card(widget)
+                .is_some_and(|card| card.hwnd() == source)
+        }) else {
             return Ok(None);
         };
         if event >= event::DRAG_START {
@@ -310,14 +327,16 @@ impl App {
             return self.weather_event(source, event);
         }
         if event <= event::ENTER {
-            self.clock.hovering = event == event::ENTER;
+            if let Some(i) = slot_for(widget) {
+                self.clock.slots[i].hovering = event == event::ENTER;
+            }
             self.card_hover(event == event::ENTER)?;
             return Ok(None);
         }
         if self.drag.is_some() || self.drag_over || self.switching {
             return Ok(None);
         }
-        let Some(card) = &self.clock.card else {
+        let Some(card) = self.live_card(widget) else {
             return Ok(None);
         };
         let r = card.key.placement.bounds;
@@ -326,6 +345,17 @@ impl App {
             y: r.top,
         };
         if event == event::CLICK {
+            match widget {
+                DockWidget::Calendar => {
+                    crate::ultimate::open("notifications");
+                    return Ok(None);
+                }
+                DockWidget::Battery => {
+                    crate::ultimate::open("control");
+                    return Ok(None);
+                }
+                _ => {}
+            }
             // What the menu bar's clock opens: the calendar, or the app the
             // user chose for it. The calendar opens where Windows puts it, at
             // the corner of the screen: only the menu bar's clock, at the
@@ -346,15 +376,31 @@ impl App {
             return Ok(None);
         }
         let text = crate::strings::text();
+        let (title, settings, hide) = match widget {
+            DockWidget::Battery => (
+                crate::clock::Power::now().description(),
+                MenuItem::action(POWER_SETTINGS, text.battery_settings),
+                MenuItem::action(HIDE_BATTERY, text.remove_from_dock),
+            ),
+            _ => (
+                muelle_shell::system::long_date(),
+                MenuItem::action(DATE_SETTINGS, text.date_time_settings),
+                if widget == DockWidget::Calendar {
+                    MenuItem::action(HIDE_CALENDAR, text.remove_from_dock)
+                } else {
+                    MenuItem::action(HIDE, text.hide_clock)
+                },
+            ),
+        };
         Ok(Some(Outside::Menu(MenuRequest {
             gfx: self.gfx.clone(),
             target: MenuTarget::Clock,
             items: vec![
-                MenuItem::Header(muelle_shell::system::long_date()),
+                MenuItem::Header(title),
                 MenuItem::Separator,
-                MenuItem::action(DATE_SETTINGS, text.date_time_settings),
+                settings,
                 MenuItem::Separator,
-                MenuItem::action(HIDE, text.hide_clock),
+                hide,
             ],
             anchor,
             placement: menu::Placement::Above,
@@ -365,12 +411,18 @@ impl App {
     pub(super) fn clock_command(&mut self, command: u32) -> Result<Option<Outside>> {
         Ok(match command {
             DATE_SETTINGS => Some(Outside::Open("ms-settings:dateandtime".into())),
-            HIDE => {
+            POWER_SETTINGS => Some(Outside::Open("ms-settings:powersleep".into())),
+            HIDE | HIDE_CALENDAR | HIDE_BATTERY => {
+                let (name, enabled) = match command {
+                    HIDE_CALENDAR => ("dockCalendar", &mut self.config.dock_calendar),
+                    HIDE_BATTERY => ("dockBattery", &mut self.config.dock_battery),
+                    _ => ("dockClock", &mut self.config.dock_clock),
+                };
                 muelle_config::update_preferences(
                     &muelle_config::default_path(),
-                    serde_json::Map::from_iter([("dockClock".to_owned(), false.into())]),
+                    serde_json::Map::from_iter([(name.to_owned(), false.into())]),
                 )?;
-                self.config.dock_clock = false;
+                *enabled = false;
                 self.sync_clock();
                 self.refresh_dock()?;
                 self.hide_if_unused()?;
@@ -401,11 +453,7 @@ impl App {
                     at: start,
                     from: (start, along),
                 });
-                let card = match widget {
-                    DockWidget::Clock => self.clock.card.as_ref(),
-                    _ => self.weather.card.as_ref(),
-                };
-                if let Some(card) = card {
+                if let Some(card) = self.live_card(widget) {
                     card.raise();
                 }
             }
@@ -461,14 +509,29 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::{card_raise_order, order_for};
-    use muelle_config::DockWidget::{Clock, Weather};
+    use muelle_config::DockWidget::{Battery, Calendar, Clock, Weather};
     use muelle_core::frame::DockEdge;
 
     #[test]
-    fn card_raise_order_always_raises_both_and_keeps_dragged_card_on_top() {
-        assert_eq!(card_raise_order(None), [Weather, Clock]);
-        assert_eq!(card_raise_order(Some(Clock)), [Weather, Clock]);
-        assert_eq!(card_raise_order(Some(Weather)), [Clock, Weather]);
+    fn each_card_can_be_raised_and_dragged_across_all_the_others() {
+        let all = [Weather, Clock, Calendar, Battery];
+        assert_eq!(card_raise_order(None), all);
+        for card in all {
+            let raised = card_raise_order(Some(card));
+            assert_eq!(raised.last(), Some(&card));
+            assert!(all.iter().all(|w| raised.contains(w)));
+            for edge in [DockEdge::Bottom, DockEdge::Left, DockEdge::Right] {
+                let end = crate::weather::cards_length(&all, 48.0, edge, false);
+                assert_eq!(
+                    order_for(&all, card, 0.0, 48.0, edge, false).first(),
+                    Some(&card)
+                );
+                assert_eq!(
+                    order_for(&all, card, end, 48.0, edge, false).last(),
+                    Some(&card)
+                );
+            }
+        }
     }
 
     #[test]

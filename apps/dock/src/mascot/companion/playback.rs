@@ -88,6 +88,32 @@ fn controllers(visual: &Visual, out: &mut Vec<AnimationController>) -> Result<()
 }
 
 impl Companion {
+    /// Move only when the rounded position changes. A floating companion
+    /// must never intercept clicks intended for an icon or preview.
+    pub fn lift_dock(&mut self, offset: (i32, i32)) -> Result<()> {
+        if self.dock_offset == offset || self.on_bar() || self.is_paused() {
+            return Ok(());
+        }
+        // SAFETY: Own click-through HWND. Keep Z order, focus and size.
+        unsafe {
+            SetWindowPos(
+                self.hwnd,
+                None,
+                self.origin.0 + offset.0,
+                self.origin.1 + offset.1,
+                0,
+                0,
+                SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE,
+            )?;
+        }
+        let was_at_rest = self.dock_offset == (0, 0);
+        self.dock_offset = offset;
+        if was_at_rest != (offset == (0, 0)) && self.still {
+            self.place_hit(true);
+        }
+        Ok(())
+    }
+
     pub fn is_paused(&self) -> bool {
         self.playback.paused.is_some()
     }

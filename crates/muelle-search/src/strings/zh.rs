@@ -4,6 +4,7 @@ pub const STRINGS: Strings = Strings {
     placeholder: "搜索或输入 > 查看命令",
     command_names: [
         "窗口切换",
+        "Mission Control · 窗口总览",
         "控制中心",
         "插件",
         "工作空间",

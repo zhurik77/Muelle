@@ -150,6 +150,8 @@ pub enum GenieSpeed {
 pub enum DockWidget {
     Weather,
     Clock,
+    Calendar,
+    Battery,
     /// A card from a newer version; ignored.
     #[serde(other)]
     Unknown,
@@ -157,7 +159,7 @@ pub enum DockWidget {
 
 impl DockWidget {
     /// Every card, in the order they first appear.
-    pub const ALL: [Self; 2] = [Self::Clock, Self::Weather];
+    pub const ALL: [Self; 4] = [Self::Clock, Self::Weather, Self::Calendar, Self::Battery];
 }
 
 /// Which apps open their window previews while hovered. A click on an app

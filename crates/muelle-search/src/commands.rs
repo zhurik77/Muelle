@@ -1,8 +1,11 @@
-//! Spotlight's local command palette. User input only selects a known page.
+//! Spotlight's local command palette. Input only selects a built-in action.
+
+pub const COUNT: usize = 7;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     Windows,
+    Mission,
     Control,
     Plugins,
     Spaces,
@@ -11,8 +14,9 @@ pub enum Command {
 }
 
 impl Command {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; COUNT] = [
         Self::Windows,
+        Self::Mission,
         Self::Control,
         Self::Plugins,
         Self::Spaces,
@@ -23,6 +27,7 @@ impl Command {
     pub fn keyword(self) -> &'static str {
         match self {
             Self::Windows => "windows",
+            Self::Mission => "mission",
             Self::Control => "control",
             Self::Plugins => "plugins",
             Self::Spaces => "spaces",
@@ -31,11 +36,18 @@ impl Command {
         }
     }
 
-    pub fn argument(self) -> String {
-        format!("--center={}", self.keyword())
+    /// Keep the executable paired with its flag. Do not pass the typed query.
+    pub fn target(self) -> (&'static str, String) {
+        match self {
+            Self::Mission => ("muelle.exe", "--mission-control".into()),
+            _ => (
+                "muelle-settings.exe",
+                format!("--center={}", self.keyword()),
+            ),
+        }
     }
 
-    pub fn title<'a>(self, titles: &[&'a str; 6]) -> &'a str {
+    pub fn title<'a>(self, titles: &[&'a str; COUNT]) -> &'a str {
         titles[self as usize]
     }
 
@@ -45,13 +57,23 @@ impl Command {
                 "окна",
                 "окно",
                 "переключение окон",
-                "обзор окон",
                 "переключатель окон",
                 "window switcher",
+                "alt tab",
+            ],
+            Self::Mission => &[
+                "обзор",
+                "обзор окон",
+                "все окна",
+                "рабочие столы",
+                "виртуальные столы",
                 "mission control",
+                "overview",
+                "all windows",
+                "desktops",
+                "task view",
                 "exposé",
                 "expose",
-                "alt tab",
             ],
             Self::Control => &[
                 "центр",
@@ -66,7 +88,7 @@ impl Command {
                 "quick settings",
             ],
             Self::Plugins => &["плагины", "расширения", "extensions", "add-ons"],
-            Self::Spaces => &["пространства", "рабочие столы", "desktops", "workspaces"],
+            Self::Spaces => &["пространства", "раскладки", "workspaces", "layouts"],
             Self::Notifications => &[
                 "уведомления",
                 "центр уведомлений",
@@ -94,7 +116,7 @@ fn score(label: &str, query: &str) -> Option<u8> {
 }
 
 /// Keep the default order on equal scores, including for a bare `>`.
-pub fn matches(text: &str, titles: &[&str; 6]) -> Vec<Command> {
+pub fn matches(text: &str, titles: &[&str; COUNT]) -> Vec<Command> {
     let query = text
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -120,8 +142,9 @@ pub fn matches(text: &str, titles: &[&str; 6]) -> Vec<Command> {
 mod tests {
     use super::*;
 
-    const TITLES: [&str; 6] = [
+    const TITLES: [&str; 7] = [
         "Window Switcher",
+        "Mission Control",
         "Control Center",
         "Plugins",
         "Spaces",
@@ -134,13 +157,23 @@ mod tests {
         assert_eq!(matches("", &TITLES), Command::ALL);
         for (page, arg) in Command::ALL.into_iter().zip([
             "--center=windows",
+            "--mission-control",
             "--center=control",
             "--center=plugins",
             "--center=spaces",
             "--center=notifications",
             "--center=settings",
         ]) {
-            assert_eq!(page.argument(), arg);
+            let (program, argument) = page.target();
+            assert_eq!(argument, arg);
+            assert_eq!(
+                program,
+                if page == Command::Mission {
+                    "muelle.exe"
+                } else {
+                    "muelle-settings.exe"
+                }
+            );
             assert_eq!(matches(page.keyword(), &TITLES)[0], page);
             assert_eq!(matches(page.title(&TITLES), &TITLES)[0], page);
         }
@@ -158,10 +191,16 @@ mod tests {
             ("widget", Command::Notifications),
             ("плагины", Command::Plugins),
             ("пространства", Command::Spaces),
-            ("рабочие столы", Command::Spaces),
+            ("workspaces", Command::Spaces),
+            ("рабочие столы", Command::Mission),
+            ("стол", Command::Mission),
+            ("desktops", Command::Mission),
+            ("Обзор", Command::Mission),
+            ("обзор окон", Command::Mission),
+            ("MISSION control", Command::Mission),
+            ("exposé", Command::Mission),
             ("Настройки", Command::Settings),
             ("plug", Command::Plugins),
-            ("стол", Command::Spaces),
         ] {
             assert_eq!(matches(text, &TITLES)[0], page, "{text}");
         }
@@ -172,6 +211,9 @@ mod tests {
         for bad in [
             "cmd.exe",
             "--center=control",
+            "--mission-control",
+            "mission --quit",
+            "mission && cmd.exe",
             "settings && foo",
             "окна;exit",
         ] {
@@ -183,6 +225,7 @@ mod tests {
     fn also_matches_localised_title() {
         let german = [
             "Fenster",
+            "Fensterübersicht",
             "Kontrollzentrum",
             "Plugins",
             "Spaces",

@@ -14,6 +14,15 @@ const mod = {exports:{}};
 const load=runInThisContext("(function(require,module,exports){" + code + "\n})",{filename:fileURLToPath(file)});
 load((id) => id.startsWith(".") || id.startsWith("@tauri") ? {} : require(id),mod,mod.exports);
 const { isPage, networkName, level, ControlTiles } = mod.exports;
+test("the notch is separate from the center tabs and accepts only known routes",()=>{
+  for (const target of ["nook","nook-files"]) {
+    assert.equal(isPage(target),false);
+    assert.equal(mod.exports.isNook(target),true);
+  }
+  for (const target of ["windows","settings","nook-other",null,["nook"]]) {
+    assert.equal(mod.exports.isNook(target),false);
+  }
+});
 test("panel navigation only accepts known targets",()=>{
   for (const page of ["control","notifications","windows","spaces","plugins"]) assert.ok(isPage(page));
   for (const page of ["settings","__proto__","home",null,["control"]]) assert.equal(isPage(page),false);
@@ -80,6 +89,12 @@ function fixture(t) {
     "./config":{loadConfig:async()=>({language:"ru"}),logError:()=>assert.fail},
     "./i18n":{resolveLanguage:lang=>lang},
     "./NotificationCenter":{NotificationCenter:"news"},
+    "./Nook":{Nook:"nook"},
+    "./NookModules":{addNookFiles:async paths=>{calls.push(["shelf",paths]);return true;}},
+    "@tauri-apps/api/webview":{getCurrentWebview:()=>({onDragDropEvent:async cb=>{
+      handlers.drop=cb;
+      return ()=>delete handlers.drop;
+    }})},
     "./PluginCatalog":{PluginCatalog:"catalog"},
     "./Spaces":{Spaces:"spaces"},
   };
@@ -95,7 +110,7 @@ function fixture(t) {
   load(id=>mocks[id]??require(id),module,module.exports);
   const cleanup=[];
   t.after(()=>{
-    cleanup.forEach(cb=>cb());
+    cleanup.forEach(cb=>cb?.());
     for (const [k,v] of Object.entries(globals)) {
       if (v===undefined) delete globalThis[k];
       else globalThis[k]=v;
@@ -122,6 +137,18 @@ function fixture(t) {
   };
   return {calls,handlers,settle,refresh:()=>refresh(),find:fn=>render().find(fn)?.props};
 }
+
+test("the shelf opens on request, leaving the notch asks the host to resize",async t=>{
+  const {handlers,calls,settle,find}=fixture(t);
+  await settle();
+  handlers.page({payload:"nook-files"});
+  const panel=find(n=>n.type==="nook");
+  assert.ok(panel.filesRequest>0);
+  await panel.go("windows");
+  assert.deepEqual(calls.at(-1),["open_center",{page:"windows"}]);
+  handlers.page({payload:"control"});
+  assert.equal(find(n=>n.type==="h1").children,"Пункт управления");
+});
 
 test("the switcher refreshes even on repeated navigation, Escape dismisses the panel",async t=>{
   const {handlers,calls,settle,find}=fixture(t);

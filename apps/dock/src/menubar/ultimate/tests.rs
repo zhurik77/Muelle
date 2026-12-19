@@ -1,4 +1,13 @@
 use super::*;
+
+#[test]
+fn configured_idle_notch_uses_the_requested_width() {
+    let style = muelle_config::NookStyle::Compact;
+    assert_eq!(max_notch(style, true), COMPACT);
+    assert_eq!(max_notch(style, false), IDLE);
+    assert_eq!(max_notch(muelle_config::NookStyle::Minimal, true), IDLE);
+    assert_eq!(max_notch(muelle_config::NookStyle::Full, true), FULL);
+}
 use crate::{media::Track, menubar::MenuBarWidgets};
 use anyhow::Context;
 

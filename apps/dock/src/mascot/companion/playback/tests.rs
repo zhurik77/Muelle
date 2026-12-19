@@ -41,6 +41,44 @@ const CHARACTERS: [Character; 7] = [
 ];
 
 #[test]
+#[ignore = "Offscreen owned windows only, no input or system settings"]
+fn native_dock_hover_lifts_the_same_view_and_releases_its_hit_window() -> Result<()> {
+    use muelle_core::frame::DockEdge;
+    use windows::Win32::{Foundation::RECT, UI::WindowsAndMessaging::GetWindowRect};
+    let _queue = queue()?;
+    let gfx = Gfx::new()?;
+    let place = Place::Along {
+        left: -32000,
+        right: -31500,
+        top: -31000,
+        edge: DockEdge::Bottom,
+    };
+    let mut view = Companion::new(&gfx, Character::Santa, place, 1., Entrance::Quiet, None)?;
+    let hit = view
+        .hit
+        .ok_or_else(|| anyhow::anyhow!("missing hit window"))?;
+    for motion in [false, true] {
+        view.set_motion(motion)?;
+        let state = view.script.clone();
+        let hwnd = view.hwnd;
+        let mut rect = RECT::default();
+        unsafe { GetWindowRect(hwnd, &mut rect)? };
+        let base = rect.top;
+        for lift in [0, 25, 70, 70, 185, 45, 0] {
+            view.lift_dock((0, -lift))?;
+            unsafe { GetWindowRect(hwnd, &mut rect)? };
+            assert_eq!(rect.top, base - lift);
+            assert!(unsafe { IsWindowVisible(hwnd) }.as_bool());
+            assert_eq!(unsafe { IsWindowVisible(hit) }.as_bool(), lift == 0);
+            assert_eq!(view.script, state);
+            assert_eq!(view.hwnd, hwnd);
+            assert_ne!(unsafe { GetForegroundWindow() }, hwnd);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 #[ignore = "Offscreen owned compositor windows; no focus, pointer, settings or real Dock changes"]
 fn native_alt_tab_retains_clocks_poses_workouts_and_windows_for_every_mascot() -> Result<()> {
     let _queue = queue()?;

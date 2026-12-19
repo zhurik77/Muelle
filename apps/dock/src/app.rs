@@ -707,7 +707,7 @@ struct Stage {
     reorder: Option<ReorderMotion>,
     layout: Layout,
     weather_place: Option<crate::weather::Placement>,
-    clock_place: Option<crate::weather::Placement>,
+    clock_places: clock::Places,
     magnifier: Magnifier,
     icon: f32,
     gap: f32,

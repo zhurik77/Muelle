@@ -27,6 +27,9 @@ pub fn card_length(widget: DockWidget, icon: f32, edge: DockEdge, compact: bool)
         (DockWidget::Weather, false) => 4.0,
         (DockWidget::Clock, true) => 1.5,
         (DockWidget::Clock, false) => 2.2,
+        (DockWidget::Calendar, _) => 1.2,
+        (DockWidget::Battery, true) => 1.4,
+        (DockWidget::Battery, false) => 1.6,
         (DockWidget::Unknown, _) => 0.0,
     }
 }
@@ -253,18 +256,25 @@ mod tests {
     {
         for edge in [DockEdge::Bottom, DockEdge::Left, DockEdge::Right] {
             for cards in [
-                [DockWidget::Weather, DockWidget::Clock],
-                [DockWidget::Clock, DockWidget::Weather],
+                &[DockWidget::Weather, DockWidget::Clock][..],
+                &[DockWidget::Clock, DockWidget::Weather],
+                &DockWidget::ALL,
+                &[
+                    DockWidget::Battery,
+                    DockWidget::Weather,
+                    DockWidget::Calendar,
+                ],
+                &[DockWidget::Calendar],
             ] {
                 let metrics = Metrics::DEFAULT;
                 let mut dock = layout(&[ItemKind::Icon; 5], &metrics);
                 let apps = dock.clone();
-                reserve_cards(&mut dock, &metrics, edge, &cards, false);
-                let run = cards_length(&cards, metrics.icon, edge, false);
+                reserve_cards(&mut dock, &metrics, edge, cards, false);
+                let run = cards_length(cards, metrics.icon, edge, false);
                 assert!((dock.width - apps.width - run - metrics.gap).abs() < 0.01);
                 let frame = Frame::new(edge, (0.0, 0.0), dock.height);
                 let mut ends = Vec::new();
-                for (_, start, length) in card_spans(&cards, metrics.icon, edge, false) {
+                for (_, start, length) in card_spans(cards, metrics.icon, edge, false) {
                     let card = place_card(
                         frame,
                         &dock,
@@ -282,7 +292,8 @@ mod tests {
                     });
                 }
                 // In order, apart, and the last one where the weather alone sits.
-                assert!(ends[0].1 < ends[1].0);
+                assert_eq!(ends.len(), cards.len());
+                assert!(ends.windows(2).all(|pair| pair[0].1 < pair[1].0));
                 let alone = place(frame, &dock, metrics.icon, dock.width, 0.0)
                     .ok_or("weather placement missing")?;
                 let end = if edge.is_vertical() {
@@ -290,7 +301,7 @@ mod tests {
                 } else {
                     alone.bounds.right
                 };
-                assert!((ends[1].1 - end).abs() <= 1);
+                assert!((ends.last().ok_or("missing last card")?.1 - end).abs() <= 1);
             }
         }
         Ok(())
