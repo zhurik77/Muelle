@@ -82,6 +82,8 @@
   "showMinimizedHint": "Thumbnails separate from app icons.",
   "clickShowsWindows": "Click shows the windows",
   "clickShowsWindowsHint": "When an app has several windows. Off, the click brings back the last one you used, and with the app in front it switches between them, as on macOS.",
+  "minimizeOnClick": "Minimize on click",
+  "minimizeOnClickHint": "Click the active app’s Dock icon to minimize its window. With multiple windows, the picker or cycling still takes priority.",
   "showOtherWorkspaces": "Other virtual desktops",
   "showOtherWorkspacesHint": "Includes Windows virtual desktops and compatible workspaces.",
   "windowPreviews": "Window previews on hover",

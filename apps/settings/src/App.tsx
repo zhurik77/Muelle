@@ -979,6 +979,13 @@ export function App() {
                     onChange={(clickShowsWindows) => update({ clickShowsWindows })}
                   />
                 </Row>
+                <Row label={t.minimizeOnClick} hint={t.minimizeOnClickHint}>
+                  <Toggle
+                    label={t.minimizeOnClick}
+                    checked={config.minimizeOnClick ?? true}
+                    onChange={(minimizeOnClick) => update({ minimizeOnClick })}
+                  />
+                </Row>
                 <Row label={t.showOtherWorkspaces} hint={t.showOtherWorkspacesHint}>
                   <Toggle
                     label={t.showOtherWorkspaces}

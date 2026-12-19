@@ -123,6 +123,9 @@ pub struct Config {
     /// most recently used window in front, as on macOS, and a click on the app
     /// already in front switches to its next window instead of minimizing it.
     pub click_shows_windows: bool,
+    /// Minimize the foreground app on a Dock click unless picking or
+    /// cycling its windows. On by default, as on the Windows taskbar.
+    pub minimize_on_click: bool,
     /// An app's right-click menu starts with its jump list (pinned and recent
     /// items, tasks), as on the Windows taskbar. Off, the menu has only the
     /// dock's own items and no jump list is read.
@@ -548,6 +551,7 @@ impl Default for Config {
             show_other_workspaces: false,
             window_previews: WindowPreviews::Multiple,
             click_shows_windows: true,
+            minimize_on_click: true,
             jump_lists: true,
             menu_bar: true,
             menu_bar_auto_hide: false,

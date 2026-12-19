@@ -50,15 +50,25 @@ pub(super) fn group_is_foreground(windows: &[isize], foreground: isize) -> bool 
     }
 }
 
-/// The window a click on the app in front brings forward instead of
-/// minimizing it: with clicks that do not show the picker (macOS-like) and
-/// several windows, the one at the back of `windows` (ordered front to back).
-/// `None` keeps the minimize toggle.
-pub(super) fn cycle_target(windows: &[isize], click_shows_windows: bool) -> Option<isize> {
-    if click_shows_windows || windows.len() < 2 {
-        return None;
+#[derive(Debug, PartialEq, Eq)]
+enum ForegroundClick {
+    Cycle(isize),
+    Minimize,
+    Keep,
+}
+
+/// Called only for a visible foreground app after the window picker had
+/// a chance to open. Cycling takes priority over the minimize preference.
+fn foreground_click(
+    windows: &[isize],
+    click_shows_windows: bool,
+    minimize_on_click: bool,
+) -> ForegroundClick {
+    match windows {
+        [_, .., back] if !click_shows_windows => ForegroundClick::Cycle(*back),
+        _ if minimize_on_click => ForegroundClick::Minimize,
+        _ => ForegroundClick::Keep,
     }
-    windows.last().copied()
 }
 
 impl App {
@@ -379,8 +389,7 @@ impl App {
 
     /// What clicking the app `id` does, in the dock or in an unfolded group:
     /// open it, show its windows to pick from when it has several (in the
-    /// dock), bring its window to the front, or minimize it if it is the app
-    /// in front.
+    /// dock), bring its window to the front, or handle a foreground click.
     pub(super) fn click_app(&mut self, id: String) -> Option<Outside> {
         self.click_app_on(id, self.app_display())
     }
@@ -441,11 +450,16 @@ impl App {
             // still in motion so it does not abort mid-air and flash.
             None
         } else if group_is_foreground(&windows, tracker::foreground_window()) {
-            match cycle_target(&windows, self.config.click_shows_windows) {
+            match foreground_click(
+                &windows,
+                self.config.click_shows_windows,
+                self.config.minimize_on_click,
+            ) {
                 // Windows are ordered front to back, so raising the one at the
                 // back walks through all of them, one click at a time.
-                Some(back) => self.activating(vec![back]),
-                None => Some(Outside::Minimize(windows)),
+                ForegroundClick::Cycle(back) => self.activating(vec![back]),
+                ForegroundClick::Minimize => Some(Outside::Minimize(windows)),
+                ForegroundClick::Keep => None,
             }
         } else {
             self.activating(windows)
@@ -455,7 +469,7 @@ impl App {
 
 #[cfg(test)]
 mod activation_tests {
-    use super::{cycle_target, group_is_foreground};
+    use super::{ForegroundClick, foreground_click, group_is_foreground};
     use windows::{
         Win32::{
             Foundation::HWND,
@@ -470,12 +484,23 @@ mod activation_tests {
 
     #[test]
     fn clicks_on_the_app_in_front_cycle_its_windows_only_without_the_picker() {
-        // Front to back: the window at the back comes forward next.
-        assert_eq!(cycle_target(&[1, 2, 3], false), Some(3));
-        assert_eq!(cycle_target(&[3, 1, 2], false), Some(2));
-        // One window, or the picker on: the click minimizes as before.
-        assert_eq!(cycle_target(&[1], false), None);
-        assert_eq!(cycle_target(&[1, 2], true), None);
+        use ForegroundClick::*;
+        for minimize in [true, false] {
+            assert_eq!(foreground_click(&[1, 2, 3], false, minimize), Cycle(3));
+            assert_eq!(foreground_click(&[3, 1, 2], false, minimize), Cycle(2));
+            // If the picker could not open, still respect the minimize choice.
+            let fallback = if minimize { Minimize } else { Keep };
+            assert_eq!(foreground_click(&[1, 2], true, minimize), fallback);
+        }
+    }
+
+    #[test]
+    fn a_single_active_window_stays_put_when_minimize_on_click_is_off() {
+        use ForegroundClick::*;
+        for picker in [true, false] {
+            assert_eq!(foreground_click(&[1], picker, true), Minimize);
+            assert_eq!(foreground_click(&[1], picker, false), Keep);
+        }
     }
 
     struct Window(HWND);

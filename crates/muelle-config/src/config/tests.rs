@@ -613,6 +613,17 @@ fn click_shows_windows_defaults_on_and_keeps_the_macos_choice() {
 }
 
 #[test]
+fn minimize_on_click_keeps_legacy_behavior_and_round_trips() -> Result<(), serde_json::Error> {
+    assert!(serde_json::from_str::<Config>("{}")?.minimize_on_click);
+    let config: Config = serde_json::from_str(r#"{"minimizeOnClick":false}"#)?;
+    assert!(!config.minimize_on_click);
+    assert!(config.click_shows_windows);
+    assert_eq!(serde_json::to_value(config)?["minimizeOnClick"], false);
+    assert!(serde_json::from_str::<Config>(r#"{"minimizeOnClick":"false"}"#).is_err());
+    Ok(())
+}
+
+#[test]
 fn genie_speed_defaults_to_fast_and_preserves_saved_choices() {
     let missing: Config = serde_json::from_str(r#"{}"#).unwrap_or_default();
     assert_eq!(missing.genie_speed, GenieSpeed::Fast);

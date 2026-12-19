@@ -880,6 +880,26 @@ test("click shows the windows by default and saves the macOS choice", async () =
   } finally { unmount(); }
 });
 
+test("minimize on click defaults on and saves independently of the window picker", async () => {
+  for (const clickShowsWindows of [false, true]) {
+    const view = fixture("windows", { clickShowsWindows });
+    const checked = () => [...elements(view.body())].find((node) =>
+      node.props.label === texts.en.minimizeOnClick && "checked" in node.props).props.checked;
+    const unmount = await view.mount();
+    try {
+      assert.ok(texts.en.minimizeOnClick);
+      assert.equal(checked(), true);
+      for (const minimizeOnClick of [false, true]) {
+        view.change(texts.en.minimizeOnClick, minimizeOnClick);
+        view.fire(32);
+        await settle();
+        assert.equal(checked(), minimizeOnClick);
+        assert.deepEqual(view.calls.at(-1), { minimizeOnClick });
+      }
+    } finally { unmount(); }
+  }
+});
+
 test("one choice of three pictures preserves legacy modes and saves exclusive choices atomically", async () => {
   const modes = [
     [false, false, "visible"], [true, false, "automatic"],

@@ -176,6 +176,7 @@ export interface Config {
   showOtherWorkspaces: boolean;
   windowPreviews: WindowPreviews;
   clickShowsWindows: boolean;
+  minimizeOnClick: boolean;
   jumpLists: boolean;
   menuBar: boolean;
   menuBarAutoHide: boolean;

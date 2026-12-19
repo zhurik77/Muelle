@@ -82,6 +82,8 @@
   "showMinimizedHint": "Miniaturas separadas de los iconos de las apps.",
   "clickShowsWindows": "El clic muestra las ventanas",
   "clickShowsWindowsHint": "Cuando la app tiene varias ventanas. Desactivado, el clic trae de vuelta la última que usaste y, con la app ya delante, alterna entre ellas, como en macOS.",
+  "minimizeOnClick": "Minimizar al hacer clic",
+  "minimizeOnClickHint": "Haz clic en el icono de la app activa en el Dock para minimizar su ventana. Si hay varias ventanas, se sigue mostrando el selector o se alterna entre ellas.",
   "showOtherWorkspaces": "Otros escritorios virtuales",
   "showOtherWorkspacesHint": "Incluye escritorios virtuales de Windows y espacios compatibles.",
   "windowPreviews": "Vistas previas al pasar el puntero",
