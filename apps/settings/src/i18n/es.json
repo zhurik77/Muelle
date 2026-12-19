@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "Perfiles de escritorio",
+  "profileClean": "macOS · Simple",
+  "profileCleanHint": "Iconos grandes y barra despejada",
+  "profileWork": "macOS · Trabajo",
+  "profileWorkHint": "Uso del sistema y vistas de ventanas",
+  "profileNote": "Se aplica al instante. Conserva las apps fijadas y la búsqueda.",
+  "undoProfile": "Deshacer perfil",
   "menuBarPlugins": "Complementos locales",
   "menuBarPluginsHint": "Muestra hasta tres relojes o indicadores de archivos JSON locales. Muelle no ejecuta su código.",
   "pluginsClock": "Añadir reloj UTC",

@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "ডেস্কটপ প্রোফাইল",
+  "profileClean": "macOS · সরল",
+  "profileCleanHint": "বড় আইকন ও সরল মেনু বার",
+  "profileWork": "macOS · কাজ",
+  "profileWorkHint": "সিস্টেমের তথ্য ও উইন্ডোর প্রিভিউ",
+  "profileNote": "সঙ্গে সঙ্গে প্রয়োগ হবে। পিন করা অ্যাপ ও অনুসন্ধান অপরিবর্তিত থাকবে।",
+  "undoProfile": "প্রোফাইল বাতিল করুন",
   "menuBarPlugins": "স্থানীয় প্লাগইন",
   "menuBarPluginsHint": "স্থানীয় JSON ফাইল থেকে সর্বোচ্চ তিনটি ঘড়ি বা স্থিতি দেখান। Muelle প্লাগইনের কোড চালায় না।",
   "pluginsClock": "UTC ঘড়ি যোগ করুন",

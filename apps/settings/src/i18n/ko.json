@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "데스크톱 프로필",
+  "profileClean": "macOS · 간결하게",
+  "profileCleanHint": "큰 아이콘과 깔끔한 메뉴 막대",
+  "profileWork": "macOS · 업무",
+  "profileWorkHint": "시스템 상태 및 창 미리 보기",
+  "profileNote": "즉시 적용됩니다. 고정한 앱과 검색 설정은 유지됩니다.",
+  "undoProfile": "프로필 실행 취소",
   "menuBarPlugins": "로컬 플러그인",
   "menuBarPluginsHint": "로컬 JSON 파일에서 시계나 상태를 최대 3개 표시합니다. Muelle은 플러그인 코드를 실행하지 않습니다.",
   "pluginsClock": "UTC 시계 추가",

@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "Профили рабочего стола",
+  "profileClean": "macOS · Чистый",
+  "profileCleanHint": "Крупные значки и минимум деталей",
+  "profileWork": "macOS · Рабочий",
+  "profileWorkHint": "Нагрузка системы и миниатюры окон",
+  "profileNote": "Применяется сразу. Закреплённые приложения и поиск сохранятся.",
+  "undoProfile": "Отменить профиль",
   "menuBarPlugins": "Локальные плагины",
   "menuBarPluginsHint": "До трёх часов или индикаторов из локальных JSON-файлов. Muelle не запускает код плагинов.",
   "pluginsClock": "Добавить часы UTC",

@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "Perfis da área de trabalho",
+  "profileClean": "macOS · Simples",
+  "profileCleanHint": "Ícones grandes e barra discreta",
+  "profileWork": "macOS · Trabalho",
+  "profileWorkHint": "Uso do sistema e prévias de janelas",
+  "profileNote": "Aplicado na hora. Mantém os apps fixados e a busca.",
+  "undoProfile": "Desfazer perfil",
   "menuBarPlugins": "Plugins locais",
   "menuBarPluginsHint": "Mostre até três relógios ou indicadores de arquivos JSON locais. O Muelle não executa código de plugins.",
   "pluginsClock": "Adicionar relógio UTC",

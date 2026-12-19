@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "ملفات سطح المكتب",
+  "profileClean": "macOS · بسيط",
+  "profileCleanHint": "أيقونات كبيرة وشريط قوائم بسيط",
+  "profileWork": "macOS · العمل",
+  "profileWorkHint": "حالة النظام ومعاينات النوافذ",
+  "profileNote": "يُطبّق فورًا. تبقى التطبيقات المثبتة وإعدادات البحث كما هي.",
+  "undoProfile": "تراجع عن الملف",
   "menuBarPlugins": "الإضافات المحلية",
   "menuBarPluginsHint": "اعرض حتى ثلاث ساعات أو مؤشرات حالة من ملفات JSON محلية. لا يشغّل Muelle شيفرة الإضافات.",
   "pluginsClock": "إضافة ساعة UTC",

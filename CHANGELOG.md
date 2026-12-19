@@ -6,6 +6,26 @@ copies the section of the version being published into the GitHub release.
 Cada versión lista sus cambios en inglés y en español. El flujo de publicación
 copia la sección de la versión que se publica a la release de GitHub.
 
+## [Unreleased]
+
+### English
+
+- Settings → Windows can keep a single active window open on a second click.
+  The existing minimize behavior remains the default.
+- Settings → Appearance offers Clean and Work profiles with session undo.
+- Local menu bar plugins can show clocks and short status labels. Opt in from
+  Settings → Menu bar. See the [plugin guide](scripts/plugins/README.md).
+
+### Español
+
+- En Ajustes → Ventanas puedes evitar que un segundo clic minimice la única
+  ventana activa. El comportamiento predeterminado se mantiene.
+- En Ajustes → Apariencia puedes elegir los perfiles Simple o Trabajo y
+  deshacer el cambio antes de cerrar Ajustes.
+- Los complementos locales muestran relojes e indicadores en la barra de
+  menús. Se activan en Ajustes → Barra de menús. Consulta la
+  [guía de complementos](scripts/plugins/README.md).
+
 ## [0.1.44]
 
 ### English

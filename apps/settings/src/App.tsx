@@ -60,6 +60,8 @@ import {
 } from "./visuals";
 import { type SectionId, SectionIcon } from "./icons";
 import { SearchSection } from "./SearchSection";
+import { activeProfile, captureProfile, profilePatch, undoProfile, type DesktopProfile, type ProfileSnapshot } from "./profiles";
+import { ProfilePreview } from "./ProfilePreview";
 import { UpdateBanner } from "./UpdateBanner";
 import { WallpaperGallery } from "./WallpaperGallery";
 import { WeatherSettings } from "./WeatherSettings";
@@ -105,6 +107,7 @@ export function App() {
   const [version, setVersion] = useState("");
   const [updateState, setUpdateState] = useState<UpdateState>({ kind: "checking" });
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [snapshot, setSnapshot] = useState<ProfileSnapshot | null>(null);
   const [projectError, setProjectError] = useState(false);
   const [pluginResult, setPluginResult] = useState<"added" | "exists" | "error" | null>(null);
   const [diagnosticsState, setDiagnosticsState] = useState<"" | "copied" | "error">("");
@@ -325,6 +328,7 @@ export function App() {
       .then(() => importSettings(importText))
       .then((imported) => {
         setConfig(imported);
+        setSnapshot(null);
         setImportText("");
         setImportOpen(false);
         setImportState("done");
@@ -351,7 +355,8 @@ export function App() {
     window.clearTimeout(resetTimer.current);
     setConfirmingReset(false);
     defaultConfig()
-      .then(({ pinned: _pinned, recent: _recent, shortcutsFolder: _folder, ...defaults }) =>
+      .then(({ pinned: _pinned, recent: _recent, shortcutsFolder: _folder, ...defaults }) => {
+        setSnapshot(null);
         // The folders and keywords the user added are theirs, too.
         update(config?.search ? {
           ...defaults,
@@ -361,8 +366,8 @@ export function App() {
             excludedFolders: config.search.excludedFolders,
             keywords: config.search.keywords,
           },
-        } : defaults),
-      )
+        } : defaults);
+      })
       .catch((error) => setFailed(String(error)));
   }, [confirmingReset, update]);
 
@@ -388,6 +393,11 @@ export function App() {
   if (!config) return <div className="window" />;
   const language = resolveLanguage(config.language, config.language === "auto" ? navigator.language : "");
   const t = textsFor(language);
+  const applyProfile = (name: DesktopProfile | "") => {
+    if (!name) return;
+    setSnapshot((previous) => previous ? { ...previous, applied: name } : captureProfile(config, name));
+    update(profilePatch(name));
+  };
   const durationFormat = new Intl.NumberFormat(config.language === "auto" ? navigator.language : config.language);
   const chooseFolder = () => {
     pickFolder(config.shortcutsFolder)
@@ -556,6 +566,26 @@ export function App() {
         <div className="content-body" key={section}>
           {section === "appearance" ? (
             <>
+              <Card>
+                <VisualChoices<DesktopProfile | "">
+                  label={t.desktopProfiles}
+                  value={activeProfile(config)}
+                  options={[
+                    { value: "clean", label: t.profileClean, detail: t.profileCleanHint, preview: <ProfilePreview /> },
+                    { value: "work", label: t.profileWork, detail: t.profileWorkHint, preview: <ProfilePreview work /> },
+                  ]}
+                  onChange={applyProfile}
+                />
+                <div className="profile-foot">
+                  <span className="row-hint">{t.profileNote}</span>
+                  {snapshot ? (
+                    <button className="push" type="button" onClick={() => {
+                      update(undoProfile(config, snapshot));
+                      setSnapshot(null);
+                    }}>{t.undoProfile}</button>
+                  ) : null}
+                </div>
+              </Card>
               <Card>
                 <VisualChoices<Appearance>
                   label={ownMenuBarTheme ? t.themeDock : t.theme}

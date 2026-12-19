@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "نمایه‌های دسکتاپ",
+  "profileClean": "macOS · ساده",
+  "profileCleanHint": "نمادهای بزرگ و نوار منوی خلوت",
+  "profileWork": "macOS · کار",
+  "profileWorkHint": "وضعیت سیستم و پیش‌نمایش پنجره‌ها",
+  "profileNote": "فوراً اعمال می‌شود. برنامه‌های سنجاق‌شده و جستجو تغییر نمی‌کنند.",
+  "undoProfile": "لغو نمایه",
   "menuBarPlugins": "افزونه‌های محلی",
   "menuBarPluginsHint": "نمایش حداکثر سه ساعت یا نشانگر وضعیت از فایل‌های JSON محلی. Muelle کد افزونه را اجرا نمی‌کند.",
   "pluginsClock": "افزودن ساعت UTC",

@@ -191,6 +191,34 @@ function fixture(section = "menubar", config = {}, save = async () => { }, galle
   };
 }
 
+test("switching desktop profiles uses one save each and undo returns to the custom setup", async () => {
+  const t = texts.en;
+  const view = fixture("appearance", { dockPosition: "right", iconSize: 64, magnifiedSize: 116,
+    aiUsage: true, weather: true, minimizeOnClick: true, menuBarSystemMonitor: false });
+  assert.ok(t.desktopProfiles && t.undoProfile);
+  view.change(t.desktopProfiles, "clean");
+  await view.advance(40);
+  assert.equal(view.calls.length, 1);
+  assert.equal(view.calls[0].windowPreviews, "never");
+  assert.equal(view.calls[0].aiUsage, false);
+  assert.ok(renderToStaticMarkup(view.body()).includes(t.undoProfile));
+  view.change(t.desktopProfiles, "work");
+  await view.advance(40);
+  assert.equal(view.calls.length, 2);
+  assert.equal(view.calls[1].menuBarSystemMonitor, true);
+  view.change(t.theme, "dark");
+  view.button(t.undoProfile);
+  await view.advance(40);
+  assert.equal(view.calls.length, 3);
+  const undo = view.calls[2];
+  assert.equal(undo.appearance, "dark");
+  assert.equal(undo.dockPosition, "right");
+  assert.equal(undo.iconSize, 64);
+  assert.equal(undo.aiUsage, true);
+  assert.equal(undo.minimizeOnClick, true);
+  assert.ok(!renderToStaticMarkup(view.body()).includes(t.undoProfile));
+});
+
 test("local plugins require an explicit switch and the menu bar", async () => {
   const t = texts.en;
   assert.ok(t.menuBarPlugins && t.pluginsOpen && t.pluginsClock);

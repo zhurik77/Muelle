@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "डेस्कटॉप प्रोफ़ाइल",
+  "profileClean": "macOS · सादा",
+  "profileCleanHint": "बड़े आइकन और सादा मेनू बार",
+  "profileWork": "macOS · काम",
+  "profileWorkHint": "सिस्टम आँकड़े और विंडो पूर्वावलोकन",
+  "profileNote": "तुरंत लागू होगा। पिन किए गए ऐप और खोज नहीं बदलेंगे।",
+  "undoProfile": "प्रोफ़ाइल पूर्ववत करें",
   "menuBarPlugins": "स्थानीय प्लगइन",
   "menuBarPluginsHint": "स्थानीय JSON फ़ाइलों से तीन घड़ियाँ या स्थिति सूचक तक दिखाएँ। Muelle प्लगइन का कोड नहीं चलाता।",
   "pluginsClock": "UTC घड़ी जोड़ें",

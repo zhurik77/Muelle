@@ -886,6 +886,74 @@ input:focus-visible {
   opacity: 1;
 }
 
+.profile-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px 12px;
+}
+
+.profile-foot .push { flex: none; margin-inline-start: auto; }
+.preview-screen.desktop-profile { height: 100px; }
+.profile-bar, .profile-dock, .profile-window {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, .6);
+  color: #141622;
+  backdrop-filter: blur(8px);
+}
+.profile-bar {
+  inset: 0 0 auto;
+  padding: 2px 6px;
+  font-size: 8px;
+  font-weight: 500;
+}
+.profile-bar svg { margin-left: auto; }
+.profile-window {
+  top: 21%;
+  left: 21%;
+  width: 58%;
+  height: 44%;
+  padding: 4px;
+  gap: 2px;
+  align-items: start;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #f8f8fac9 26%, #fafafc 26%);
+  box-shadow: 0 3px 8px #0003;
+}
+.profile-window i { width: 4px; height: 4px; border-radius: 50%; background: #ff6159; }
+.profile-window i:nth-child(2) { background: #ffbe2f; }
+.profile-window i:last-child { background: #28c841; }
+.profile-dock {
+  --side: 20px;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  padding: 3px 4px;
+  gap: 4px;
+  background: #ffffff60;
+  border: 1px solid #ffffff85;
+  border-radius: 9px;
+  box-shadow: 0 2px 5px #0002;
+}
+.desktop-profile[data-work="true"] .profile-dock { --side: 16px; }
+.profile-dock span { background: #2224; width: 1px; height: var(--side); }
+.profile-dock img, .profile-dock i {
+  width: var(--side);
+  height: var(--side);
+  border-radius: 25%;
+  box-shadow: 0 .5px 1px #0003;
+}
+.profile-dock img { background: #fff; padding: 1px; }
+.profile-browser {
+  background: linear-gradient(135deg, transparent 46%, #ff5252 47% 54%, transparent 55%),
+    radial-gradient(#21bbff, #0863db 58%, white 60%);
+}
+.profile-notes { background: linear-gradient(#ffce39 28%, #fff 28% 55%, #ececec 55% 61%, #fff 61%); }
+.profile-terminal { background: #1d2027; color: white; font: bold 10px/16px monospace; text-align: center; }
+
 .plugin-actions {
   display: flex;
   align-items: center;

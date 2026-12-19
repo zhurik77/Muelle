@@ -23,6 +23,33 @@
 
 ## Features
 
+### Desktop profiles and local plugins
+
+In **Settings → Appearance**, pick a profile to apply it immediately.
+Both use Liquid Glass, a bottom Dock, rounded icons, magnification, the
+Genie effect and a menu bar with the macOS icon. A click on a foreground
+app with a single window keeps it open. With several windows, clicks cycle
+through them. These options also work independently in **Settings → Windows**.
+
+| Profile | Dock | Menu bar |
+| --- | --- | --- |
+| **macOS · Clean** | Larger icons, separate minimized windows, no hover previews | No system monitor |
+| **macOS · Work** | Smaller icons, jump lists, previews for multiple windows | CPU, memory, upload and download speeds |
+
+Both hide the Start icon, mascot, weather, Dock clock, music and AI usage.
+Pinned apps, groups, display assignments, search, update settings and the
+local plugin switch stay as you set them. **Undo profile** restores your
+previous choices until Settings closes, preserving subsequent manual edits.
+
+In **Settings → Menu bar → Local plugins**, turn on the switch and choose
+**Add UTC clock** to try a plugin. **Open plugins folder** takes you to
+`%APPDATA%\Muelle\plugins`. Add, edit or remove a JSON file there.
+The [plugin guide](scripts/plugins/README.md) includes the versioned schema,
+a clock and a free-space example. Muelle reads plain data, never runs plugin
+code and skips labels that do not fit. Plugins are off by default.
+
+### Dock and Windows integration
+
 - Glass-style dock with smooth, cursor-based icon magnification.
 - Choose the dock's screen edge in Settings → Dock → *Position on screen*:
   left, bottom, or right. Bottom is the default.
@@ -40,6 +67,7 @@
   Settings → Windows → *Show minimized windows* to keep them as live thumbnails
   on the right side of the dock instead.
 - Click the app already in front to minimize it, as on the Windows taskbar.
+  Turn off *Minimize on click* in Settings → Windows to keep it open.
 - Right-click an app to see its jump list, with icons, as on the Windows
   taskbar: pinned and recent items, the app's own categories and its tasks.
 - Drag and drop files onto apps, Downloads, or the Recycle Bin.

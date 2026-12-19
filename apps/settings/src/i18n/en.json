@@ -1,4 +1,11 @@
 {
+  "desktopProfiles": "Desktop profiles",
+  "profileClean": "macOS · Clean",
+  "profileCleanHint": "Large icons and a quiet menu bar",
+  "profileWork": "macOS · Work",
+  "profileWorkHint": "System stats and window previews",
+  "profileNote": "Applies immediately. Pinned apps and search stay as they are.",
+  "undoProfile": "Undo profile",
   "menuBarPlugins": "Local plugins",
   "menuBarPluginsHint": "Show up to three clocks or status labels from local JSON files. Muelle never runs plugin code.",
   "pluginsClock": "Add UTC clock",
