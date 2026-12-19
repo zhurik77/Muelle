@@ -17,6 +17,7 @@
 //! and volume changes arrive through separate notifications; nothing polls.
 
 mod clock;
+mod codex_usage;
 mod controls;
 mod events;
 mod island;
@@ -25,6 +26,7 @@ mod lifecycle;
 mod merged;
 mod music_visualizer;
 mod nook_drag;
+mod notch;
 mod notice;
 mod paint;
 mod panels;
@@ -386,6 +388,7 @@ struct Look {
     accessories: [Option<AccessoryReading>; 3],
     /// The system monitor's lines (see `MenuBar::monitor_lines`) while on.
     monitor: Option<[String; 4]>,
+    codex: Option<codex_usage::Usage>,
     plugins: Vec<String>,
     language: Language,
     screen: RECT,
@@ -1009,6 +1012,7 @@ pub struct MenuBar {
     notice_closing: bool,
     /// The island's own extent, where the grown notch closes to.
     closed_island: Span,
+    codex_span: Span,
     /// Last window rectangle and visibility applied via `SetWindowPos`.
     placed_window: Option<(RECT, bool)>,
     /// Whether `SHRINK_WINDOW` is queued to trim the HWND back to `visual_height`.

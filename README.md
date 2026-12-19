@@ -15,6 +15,19 @@ an existing Muelle installation. Save your profile before switching builds.
 
 *Player preview with simulated track data and spectrum levels.*
 
+### One notch for music and system activity
+
+With the interactive notch in Full mode, the song, spectrum, CPU, RAM,
+upload and download rates and optional local Codex usage share one black
+surface. It stays opaque when focus moves between monitors. Music opens
+the player, while the metrics open the main notch. Compact mode drops the
+network columns. On smaller displays, the row hides pairs of values so
+they never overlap menu items.
+
+The [local Codex meter](scripts/plugins/README.md#local-codex-meter)
+shows the percentage **used**. Hover to see the quota window and reset
+time. It is an opt-in alternative to enabling the account-based AI panel.
+
 ### Try the music panel
 
 1. Enable the interactive notch in Settings. In the menu bar settings, enable

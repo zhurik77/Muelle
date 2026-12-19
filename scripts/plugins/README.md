@@ -28,6 +28,36 @@ Set `"enabled": false` in a file to hide it, or move it out of the directory.
 For a generated file, stop its publisher first. Run the tests without writing
 to your real plugin directory with `node --test scripts/plugins/free-space.test.mjs`.
 
+## Local Codex meter
+
+DockTempo can display Codex usage inside the native notch. Select the
+interactive notch, Full or Compact style, and enable menu bar plugins.
+The meter is off by default. To opt in on this PC, run in PowerShell:
+
+```powershell
+$catalog = Join-Path $env:APPDATA 'Muelle\plugins\.catalog'
+New-Item -ItemType Directory -Force -Path $catalog | Out-Null
+$marker = Join-Path $catalog 'codex-local.on'
+Set-Content -LiteralPath $marker -Encoding ascii -Value 'enabled'
+```
+
+Set the same file to `disabled` to revoke access. The worker checks this
+flag every five seconds while the bar is active. The Minimal style and
+turning off plugins also stop the reader.
+
+Every 30 seconds the worker scans the last 192 KiB of up to 16 recent
+local session logs under `$CODEX_HOME/sessions` or `~/.codex/sessions`.
+It only uses numeric counters and timestamps from `token_count` events.
+It ignores stale events older than 24 hours and expired quota windows.
+The local meter makes no requests, saves no session content, and does
+not use `auth.json`. Its display is visible to anyone sharing your screen.
+
+The ring and percentage show consumption of the first valid quota window.
+Hover for its length, time until reset and any secondary window. If only
+session counters are available, the label shows tokens with a `tok` suffix.
+Without recent data the meter disappears. An active Codex indicator in
+the separate AI usage feature takes precedence to avoid duplicates.
+
 ## Write a publisher
 
 Use the [v1 schema](plugin.schema.json) in your editor. Keep the schema link

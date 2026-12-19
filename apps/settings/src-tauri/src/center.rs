@@ -1,11 +1,14 @@
 //! The panel shares Settings' single-instance process, never a polling daemon.
+mod requests;
 use muelle_shell::{launcher, monitor, status, system};
 use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
 use windows::Win32::Foundation::POINT;
 
+type Destination = (String, Option<(i32, i32)>);
+
 #[derive(Default)]
-pub struct Panel(Mutex<String>);
+pub struct Panel(Mutex<String>, requests::Requests<Destination>);
 
 fn valid(page: &str) -> bool {
     matches!(
@@ -56,6 +59,14 @@ pub async fn open_center(app: AppHandle, page: String) -> Result<(), String> {
 }
 
 fn show(app: &AppHandle, page: &str, point: Option<(i32, i32)>) -> Result<(), String> {
+    app.state::<Panel>()
+        .1
+        .run((page.to_owned(), point), |(page, point)| {
+            show_once(app, page, *point)
+        })
+}
+
+fn show_once(app: &AppHandle, page: &str, point: Option<(i32, i32)>) -> Result<(), String> {
     if page == "settings" {
         super::show_window(app, point);
         return Ok(());

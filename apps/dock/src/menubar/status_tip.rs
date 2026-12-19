@@ -4,8 +4,8 @@
 
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::UI::Controls::{
-    TOOLTIPS_CLASSW, TTF_SUBCLASS, TTM_ADDTOOLW, TTM_NEWTOOLRECTW, TTM_POP, TTM_UPDATETIPTEXTW,
-    TTS_ALWAYSTIP, TTS_NOPREFIX, TTTOOLINFOW,
+    TOOLTIPS_CLASSW, TTF_SUBCLASS, TTM_ADDTOOLW, TTM_NEWTOOLRECTW, TTM_POP, TTM_SETMAXTIPWIDTH,
+    TTM_UPDATETIPTEXTW, TTS_ALWAYSTIP, TTS_NOPREFIX, TTTOOLINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
@@ -16,6 +16,7 @@ use windows::core::{PCWSTR, PWSTR};
 /// What the tip under the pointer tells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Tip {
+    Codex,
     Date,
     Battery,
     Volume,
@@ -75,6 +76,12 @@ impl StatusTip {
         // SAFETY: `info` describes our window and outlives the call. With
         // `TTF_SUBCLASS` the control watches the bar's pointer itself.
         unsafe {
+            SendMessageW(
+                window,
+                TTM_SETMAXTIPWIDTH,
+                Some(WPARAM(0)),
+                Some(LPARAM(600)),
+            );
             SendMessageW(
                 window,
                 TTM_ADDTOOLW,

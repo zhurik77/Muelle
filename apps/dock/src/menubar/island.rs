@@ -40,6 +40,12 @@ pub(super) struct IslandGeometry {
 }
 
 impl IslandGeometry {
+    pub(super) fn compact(span: Span, look: &Look) -> Self {
+        Self {
+            light: look.light && !super::notch::active(look),
+            ..Self::new(span, 0., look)
+        }
+    }
     pub(super) fn new(span: Span, top: f32, look: &Look) -> Self {
         Self {
             left: span.left,
@@ -358,13 +364,18 @@ pub(super) fn island_surface(
     let silhouette = gfx.island_mask(island_width, island_height, scale)?;
     content.InsertAtTop(&island_shadow(c, &silhouette.cast()?, size, geometry)?)?;
 
-    let tint = match (look.light, look.glass.is_translucent()) {
-        (true, true) => rgba(247, 249, 252, 243),
-        (false, true) => rgba(7, 9, 13, 242),
-        (true, false) => rgba(247, 249, 252, 255),
-        (false, false) => rgba(10, 12, 17, 255),
+    let opaque = super::notch::active(look);
+    let tint = if opaque {
+        rgba(0, 0, 0, 255)
+    } else {
+        match (look.light, look.glass.is_translucent()) {
+            (true, true) => rgba(247, 249, 252, 243),
+            (false, true) => rgba(7, 9, 13, 242),
+            (true, false) => rgba(247, 249, 252, 255),
+            (false, false) => rgba(10, 12, 17, 255),
+        }
     };
-    if look.glass.has_backdrop() {
+    if !opaque && look.glass.has_backdrop() {
         // The backdrop cannot be used as a mask-brush source. Inset its
         // rounded clip so it stays entirely inside the curved silhouette.
         let inset = (12.0 * scale)

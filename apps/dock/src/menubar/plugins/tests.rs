@@ -2,6 +2,94 @@ use super::*;
 use std::sync::mpsc::TryRecvError;
 
 #[test]
+fn local_usage_requires_every_notch_preference() {
+    let active = MenuBarWidgets {
+        ultimate: true,
+        plugins: true,
+        nook: true,
+        island: true,
+        island_style: muelle_config::IslandStyle::Notch,
+        ..Default::default()
+    };
+    assert!(codex_allowed(active));
+    for disabled in [
+        MenuBarWidgets {
+            nook_style: muelle_config::NookStyle::Minimal,
+            ..active
+        },
+        MenuBarWidgets {
+            plugins: false,
+            ..active
+        },
+        MenuBarWidgets {
+            ultimate: false,
+            ..active
+        },
+        MenuBarWidgets {
+            island: false,
+            ..active
+        },
+        MenuBarWidgets {
+            nook: false,
+            ..active
+        },
+        MenuBarWidgets {
+            island_style: muelle_config::IslandStyle::Bubble,
+            ..active
+        },
+    ] {
+        assert!(!codex_allowed(disabled));
+    }
+}
+
+#[test]
+fn marker_is_explicit_bounded_and_revocable() -> std::io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("muelle-codex-marker-{}", std::process::id()));
+    std::fs::create_dir(&dir)?;
+    let file = dir.join("codex-local.on");
+    assert!(!enabled_marker(&file));
+    for invalid in [
+        "",
+        "false",
+        "ENABLED",
+        "enabled\0",
+        "enabled\nextra",
+        &"enabled ".repeat(9),
+    ] {
+        std::fs::write(&file, invalid)?;
+        assert!(!enabled_marker(&file));
+    }
+    std::fs::write(&file, " enabled\r\n")?;
+    assert!(enabled_marker(&file));
+    std::fs::write(&file, format!("enabled{}", " ".repeat(33)))?;
+    assert!(!enabled_marker(&file));
+    std::fs::remove_file(&file)?;
+    assert!(!enabled_marker(&file));
+    std::fs::remove_dir(dir)
+}
+
+#[test]
+fn usage_cache_limits_reads_and_revokes_without_reusing_old_values() {
+    let now = Instant::now();
+    let cache = Mutex::new(UsageCache::new(now));
+    let never = || panic!("unexpected session scan");
+    assert_eq!(sample(&cache, false, now, never), None);
+    assert_eq!(sample(&cache, true, now, || Some(26)), Some(26));
+    assert_eq!(sample(&cache, true, now + INTERVAL, never), Some(26));
+    assert_eq!(sample(&cache, false, now + INTERVAL, never), None);
+    assert_eq!(sample(&cache, true, now + INTERVAL, never), None);
+    assert_eq!(
+        sample(&cache, true, now + USAGE_PERIOD, || Some(27)),
+        Some(27)
+    );
+    assert_eq!(sample(&cache, true, now + USAGE_PERIOD * 2, || None), None);
+    assert_eq!(
+        sample(&cache, true, now + USAGE_PERIOD * 2 + INTERVAL, never),
+        None
+    );
+}
+
+#[test]
 fn labels_fit_whole_in_the_first_free_gap() {
     let mut gaps = [(140.0, 280.0), (600.0, 660.0)];
     assert_eq!(place_label(&mut gaps, 60.0, 10.0), Some(150.0));
@@ -60,7 +148,7 @@ fn worker_only_posts_changed_snapshots_and_stops_on_disconnect() {
 fn cancelled_reader_never_opens_files_or_posts() {
     let (stop, cancelled) = mpsc::channel();
     drop(stop);
-    let (tx, _rx) = mpsc::sync_channel(1);
+    let (tx, _rx) = mpsc::sync_channel::<Vec<String>>(1);
     let next = Mutex::new(Instant::now());
     poll(
         &next,

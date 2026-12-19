@@ -140,7 +140,8 @@ pub(super) fn usage_groups(
     let c = &gfx.compositor;
     let scale = look.scale;
     let px = |v: f32| (v * scale).round();
-    let ink = if look.light { Ink::Dark } else { Ink::Light };
+    let light = look.light && !(notch && super::notch::active(look));
+    let ink = if light { Ink::Dark } else { Ink::Light };
     let gauge = look.widgets.usage_gauge;
     let mut groups = Vec::with_capacity(providers.len());
     for (provider, usage, accent) in providers {
@@ -165,7 +166,7 @@ pub(super) fn usage_groups(
             let size = px(if notch { 18.0 } else { 15.0 });
             let image = gfx.icon_brush(image, size as u32)?;
             let brush: CompositionBrush =
-                if !matches!(provider, Provider::Claude | Provider::Gemini) && look.light {
+                if !matches!(provider, Provider::Claude | Provider::Gemini) && light {
                     let tinted = c.CreateMaskBrush()?;
                     tinted.SetMask(&image)?;
                     tinted.SetSource(&c.CreateColorBrushWithColor(rgba(27, 34, 45, 255))?)?;

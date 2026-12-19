@@ -242,6 +242,7 @@ impl MenuBar {
             notice: None,
             notice_closing: false,
             closed_island: Span::default(),
+            codex_span: Span::default(),
             placed_window: None,
             pending_shrink: false,
             panel_span: Span::default(),

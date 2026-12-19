@@ -553,6 +553,7 @@ impl MenuBar {
         self.library_search_hit = None;
         self.panel_visual = None;
         self.triggers_span = Span::default();
+        self.codex_span = Span::default();
         self.usage_span = Span::default();
         // Where an open grown notch stands, to move on from there.
         self.previous_reveal = self.merged_clip.take().map(|clip| clip.open);
@@ -910,15 +911,13 @@ impl MenuBar {
             }
             _ => triggers,
         };
+        let (strip, triggers) = super::notch::Strip::arrange(look, room, width, triggers);
         let [(_, music), (_, usage)] = triggers;
-        let (Some(first), Some(last)) = (music.or(usage), usage.or(music)) else {
+        if strip.span().width() <= 0. {
             return Ok(());
-        };
-        self.triggers_span = Span {
-            left: first.left,
-            right: last.right,
-        };
-        let geometry = IslandGeometry::new(self.triggers_span, 0.0, look);
+        }
+        self.triggers_span = strip.span();
+        let geometry = IslandGeometry::compact(self.triggers_span, look);
         let (compact, compact_height, divider_inset) = match style {
             IslandStyle::Notch => (
                 island_surface(gfx, look, layers, geometry, bar_height)?,
@@ -954,11 +953,28 @@ impl MenuBar {
             None => compact,
         };
         let row_left = self.triggers_span.left;
+        let c = &gfx.compositor;
+        // A merged popup or a transient notice may paint a light material over
+        // the original island. Keep the compact row opaque above that layer.
+        if merged && super::notch::active(look) {
+            let mask = c.CreateMaskBrush()?;
+            mask.SetSource(&c.CreateColorBrushWithColor(rgba(0, 0, 0, 255))?)?;
+            mask.SetMask(&gfx.island_mask(geometry.width, bar_height, look.scale)?)?;
+            add_visual(
+                c,
+                &compact,
+                &mask.cast()?,
+                0.0,
+                0.0,
+                geometry.width,
+                bar_height,
+            )?;
+        }
+        strip.draw(self, gfx, look, &compact)?;
         self.closed_island = self.triggers_span;
         let divider = music
             .zip(usage)
             .map(|(music, usage)| ((music.right + usage.left) / 2.0).round());
-        let c = &gfx.compositor;
         if let Some(x) = divider {
             add_visual(
                 c,
@@ -981,7 +997,7 @@ impl MenuBar {
             let Some(span) = span else {
                 continue;
             };
-            let geometry = IslandGeometry::new(span, 0.0, look);
+            let geometry = IslandGeometry::compact(span, look);
             let segment = c.CreateContainerVisual()?;
             segment.SetSize(Vector2::new(geometry.width, compact_height))?;
             segment.SetOffset(Vector3::new(span.left - row_left, 0.0, 0.0))?;

@@ -722,6 +722,7 @@ impl MenuBar {
                     accessory_readings(&monitor.snapshot())
                 }),
             monitor: self.monitor_lines(),
+            codex: self.plugins.codex.clone(),
             plugins: self.plugins.lines.clone(),
             language: strings::language(),
             screen: monitor.screen,
@@ -1005,6 +1006,7 @@ impl MenuBar {
             .look
             .as_ref()
             .and_then(|old| usage_moment(&old.usage, &look.usage, &look.active_providers));
+        let previous_meter = self.codex_span;
         self.build(gfx, &look)?;
         // A crowded bar can have no room even for a compact trigger. Do not
         // keep a ghost popup that reappears by itself when space returns.
@@ -1012,6 +1014,23 @@ impl MenuBar {
             self.panel = None;
             look.panel = None;
             self.build(gfx, &look)?;
+        }
+        if let Some(tip) = &mut self.status_tip
+            && tip.showing() == Some(status_tip::Tip::Codex)
+        {
+            if previous_meter != self.codex_span || look.codex.is_none() {
+                tip.cover(None, 0, String::new);
+            } else if let Some(usage) = &look.codex
+                && self
+                    .look
+                    .as_ref()
+                    .is_none_or(|old| old.codex != look.codex || old.language != look.language)
+            {
+                tip.retell(
+                    self.bounds.bottom - self.bounds.top,
+                    usage.tooltip(look.language == Language::Ru),
+                );
+            }
         }
         self.look = Some(look);
         self.sync_mirrors(gfx);

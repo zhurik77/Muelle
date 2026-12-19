@@ -363,6 +363,8 @@ impl MenuBar {
         let height = self.bounds.bottom - self.bounds.top;
         let at = if self.held.is_some() || self.panel.is_some() || y < 0.0 || y >= height as f32 {
             None
+        } else if x >= self.codex_span.left && x < self.codex_span.right {
+            Some((Tip::Codex, (self.codex_span.left, self.codex_span.right)))
         } else {
             self.zones
                 .iter()
@@ -396,6 +398,15 @@ impl MenuBar {
         let volume = self.status.volume;
         if let Some(status_tip) = &mut self.status_tip {
             status_tip.cover(at, height, || match at.map(|(tip, _)| tip) {
+                Some(Tip::Codex) => self
+                    .look
+                    .as_ref()
+                    .and_then(|look| {
+                        look.codex.as_ref().map(|value| {
+                            value.tooltip(look.language == muelle_config::Language::Ru)
+                        })
+                    })
+                    .unwrap_or_default(),
                 Some(Tip::Date) => super::clock::long_date(),
                 Some(Tip::Battery) => {
                     battery.map_or_else(String::new, |b| format!("{}%", b.percent))

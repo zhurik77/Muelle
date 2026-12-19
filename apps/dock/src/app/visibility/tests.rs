@@ -571,7 +571,7 @@ fn native_a_taskbar_showing_again_is_hidden_once_per_retry_delay() -> Result<()>
 }
 
 #[test]
-fn only_the_menu_bars_of_other_displays_dim() {
+fn only_classic_menu_bars_on_other_displays_dim() {
     use super::menu_bar_dimmed_on;
     use windows::Win32::Foundation::RECT;
     let left = RECT {
@@ -587,10 +587,15 @@ fn only_the_menu_bars_of_other_displays_dim() {
         bottom: 1440,
     };
     // Not following, or nothing focused yet: every bar shows.
-    assert!(!menu_bar_dimmed_on(None, left));
-    assert!(!menu_bar_dimmed_on(None, right));
-    assert!(!menu_bar_dimmed_on(Some(right), right));
-    assert!(menu_bar_dimmed_on(Some(right), left));
+    for nook in [false, true] {
+        assert!(!menu_bar_dimmed_on(None, left, nook));
+        assert!(!menu_bar_dimmed_on(None, right, nook));
+        assert!(!menu_bar_dimmed_on(Some(right), right, nook));
+    }
+    assert!(menu_bar_dimmed_on(Some(right), left, false));
+    // Both the primary bar and its mirror carry live readings in Nook.
+    assert!(!menu_bar_dimmed_on(Some(right), left, true));
+    assert!(!menu_bar_dimmed_on(Some(left), right, true));
 }
 
 #[test]

@@ -84,10 +84,10 @@ pub(super) fn remembered_display(remembered: Option<RECT>, monitors: &[RECT]) ->
     remembered.filter(|screen| monitors.contains(screen))
 }
 
-/// Whether the menu bar on `display` is dimmed: the bar of a display other
-/// than the one in use (`followed`), as on macOS.
-fn menu_bar_dimmed_on(followed: Option<RECT>, display: RECT) -> bool {
-    followed.is_some_and(|followed| followed != display)
+/// Keep live Nook readings at full opacity on every display. The classic
+/// bar still dims when focus follows a window to another display.
+fn menu_bar_dimmed_on(followed: Option<RECT>, display: RECT, nook: bool) -> bool {
+    !nook && followed.is_some_and(|followed| followed != display)
 }
 
 pub(super) fn rects_overlap(a: RECT, b: RECT) -> bool {
@@ -696,9 +696,10 @@ impl App {
             let followed = self
                 .followed_display
                 .filter(|_| bar.mirrors_mut().next().is_some());
+            let nook = self.config.ultimate && self.config.nook;
             // An auxiliary bar failure must not strand a hidden dock.
             if let Err(error) = bar
-                .set_dimmed(menu_bar_dimmed_on(followed, monitor.screen))
+                .set_dimmed(menu_bar_dimmed_on(followed, monitor.screen, nook))
                 .and_then(|()| bar.set_visible(!bar_display_fullscreen))
             {
                 crate::recovery::graphics_error(&error);
@@ -727,7 +728,7 @@ impl App {
                 let full = tracker::display_is_fullscreen(display);
                 mirror_fullscreen |= full;
                 let result = mirror
-                    .set_dimmed(menu_bar_dimmed_on(followed, display))
+                    .set_dimmed(menu_bar_dimmed_on(followed, display, nook))
                     .and_then(|()| mirror.set_visible(!full))
                     .and_then(|()| {
                         mirror.set_covered(

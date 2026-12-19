@@ -124,6 +124,10 @@ pub(super) fn status_limit(look: &Look, width: f32, left_end: f32) -> f32 {
         return min;
     }
     let logical = width / look.scale;
+    if super::notch::active(look) {
+        let reserved = super::notch::reserve(look, logical);
+        return min.max(width / 2. + ((reserved / 2. + EDGE) * look.scale).ceil());
+    }
     let reserved = match (look.monitor.is_some(), logical) {
         (true, w) if w >= 1280.0 => FULL,
         (true, w) if w >= 830.0 => COMPACT,
@@ -286,8 +290,12 @@ impl MenuBar {
             muelle_config::NookStyle::Full
         };
         let limit = row.px(max_notch(style, look.monitor.is_some())) / 2.0;
-        let mut readings_drawn = style == muelle_config::NookStyle::Minimal;
+        // The unified notch already reserved the entire row, including its
+        // readings. A crowded bar must never spill them onto the glass.
+        let unified = super::notch::active(look);
+        let mut readings_drawn = unified || style == muelle_config::NookStyle::Minimal;
         if look.widgets.island
+            && !unified
             && self.triggers_span.width() <= 0.0
             && let Some(mut span) = reserve_notch(gaps, middle, row.scale, look.monitor.is_some())
         {
