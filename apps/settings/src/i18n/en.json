@@ -1,4 +1,11 @@
 {
+  "menuBarPlugins": "Local plugins",
+  "menuBarPluginsHint": "Show up to three clocks or status labels from local JSON files. Muelle never runs plugin code.",
+  "pluginsClock": "Add UTC clock",
+  "pluginsOpen": "Open plugins folder",
+  "pluginAdded": "Clock added.",
+  "pluginExists": "clock.json already exists.",
+  "pluginError": "Couldn’t access the plugins folder.",
   "dockApps": "Apps shown",
   "dockAppsHint": "Pinned apps stay available on every display.",
   "dockAppsAll": "From all displays",

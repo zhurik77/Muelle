@@ -1,4 +1,11 @@
 {
+  "menuBarPlugins": "Complementos locales",
+  "menuBarPluginsHint": "Muestra hasta tres relojes o indicadores de archivos JSON locales. Muelle no ejecuta su código.",
+  "pluginsClock": "Añadir reloj UTC",
+  "pluginsOpen": "Abrir carpeta de complementos",
+  "pluginAdded": "Reloj añadido.",
+  "pluginExists": "Ya existe clock.json.",
+  "pluginError": "No se pudo acceder a la carpeta.",
   "dockApps": "Apps que se muestran",
   "dockAppsHint": "Las apps fijadas siguen disponibles en todas las pantallas.",
   "dockAppsAll": "De todas las pantallas",

@@ -1,4 +1,11 @@
 {
+  "menuBarPlugins": "الإضافات المحلية",
+  "menuBarPluginsHint": "اعرض حتى ثلاث ساعات أو مؤشرات حالة من ملفات JSON محلية. لا يشغّل Muelle شيفرة الإضافات.",
+  "pluginsClock": "إضافة ساعة UTC",
+  "pluginsOpen": "فتح مجلد الإضافات",
+  "pluginAdded": "تمت إضافة الساعة.",
+  "pluginExists": "الملف clock.json موجود بالفعل.",
+  "pluginError": "تعذّر الوصول إلى المجلد.",
   "dockApps": "التطبيقات المعروضة",
   "dockAppsHint": "تبقى التطبيقات المثبتة متاحة على جميع الشاشات.",
   "dockAppsAll": "من جميع الشاشات",

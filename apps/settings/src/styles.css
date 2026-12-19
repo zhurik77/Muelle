@@ -886,6 +886,14 @@ input:focus-visible {
   opacity: 1;
 }
 
+.plugin-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 14px 12px;
+}
+
 .preview-menu-icon {
   display: flex;
   align-items: center;

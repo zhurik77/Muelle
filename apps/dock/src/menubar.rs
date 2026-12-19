@@ -27,6 +27,7 @@ mod music_visualizer;
 mod notice;
 mod paint;
 mod panels;
+mod plugins;
 mod render;
 mod status_menu;
 mod status_tip;
@@ -168,6 +169,7 @@ const PANEL_CLOSE_DONE: u32 = WM_APP + 36;
 /// Deferred shrink of the bar HWND after a popup closes, so WinRT's
 /// `Compositor` commits the bar-only tree before `SetWindowPos` reduces height.
 const SHRINK_WINDOW: u32 = WM_APP + 55;
+const PLUGINS_CHANGED: u32 = WM_APP + 56;
 const ACCESSORIES_CHANGED: u32 = WM_APP + 30;
 
 const CLOCK_TIMER: usize = 1;
@@ -279,6 +281,8 @@ pub struct MenuBarWidgets {
     pub notifications: bool,
     /// CPU, memory and network speed (`Config::menu_bar_system_monitor`).
     pub system_monitor: bool,
+    /// Local, read-only status labels (`Config::menu_bar_plugins`).
+    pub plugins: bool,
     /// A circle before the app's name (`Config::menu_bar_circle`).
     pub circle: bool,
     /// The circle opens a menu (`Config::menu_bar_circle_menu`).
@@ -322,6 +326,7 @@ impl Default for MenuBarWidgets {
             music_visualizer: false,
             notifications: false,
             system_monitor: false,
+            plugins: false,
             circle: true,
             circle_menu: true,
             icon: MenuBarIcon::Ring,
@@ -367,6 +372,7 @@ struct Look {
     accessories: [Option<AccessoryReading>; 3],
     /// The system monitor's lines (see `MenuBar::monitor_lines`) while on.
     monitor: Option<[String; 4]>,
+    plugins: Vec<String>,
     language: Language,
     screen: RECT,
     scale: f32,
@@ -858,6 +864,7 @@ pub struct MenuBar {
     accessory_retry_at: Instant,
     /// The system monitor's counters, only while it samples (issue #64).
     monitor: Option<muelle_shell::monitor::Sampler>,
+    plugins: plugins::Feed,
     monitor_reading: muelle_shell::monitor::Reading,
     /// Widest each monitor column has been at this scale: digits changing
     /// width must not shift the rest of the bar every two seconds.

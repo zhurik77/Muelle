@@ -442,6 +442,7 @@ impl App {
                 }
                 if let Some(bar) = &mut self.menubar {
                     bar.sync_music_meter();
+                    bar.sync_plugins();
                 }
             }
             Reveal::Ready(EdgeTarget::Dock(screen)) => self.reveal_dock(point, screen)?,
@@ -739,6 +740,7 @@ impl App {
                 }
             }
             bar.sync_music_meter();
+            bar.sync_plugins();
         }
         // Windows sometimes omits the shell event when a full-screen app
         // closes or switches desktops. Poll only while our UI is hidden.

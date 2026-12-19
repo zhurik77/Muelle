@@ -1,4 +1,11 @@
 {
+  "menuBarPlugins": "로컬 플러그인",
+  "menuBarPluginsHint": "로컬 JSON 파일에서 시계나 상태를 최대 3개 표시합니다. Muelle은 플러그인 코드를 실행하지 않습니다.",
+  "pluginsClock": "UTC 시계 추가",
+  "pluginsOpen": "플러그인 폴더 열기",
+  "pluginAdded": "시계를 추가했습니다.",
+  "pluginExists": "clock.json이 이미 있습니다.",
+  "pluginError": "폴더에 접근할 수 없습니다.",
   "dockApps": "표시할 앱",
   "dockAppsHint": "고정된 앱은 모든 디스플레이에서 항상 표시됩니다.",
   "dockAppsAll": "모든 디스플레이의 앱",

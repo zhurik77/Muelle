@@ -9,6 +9,7 @@
 
 mod diagnostics;
 mod navigation;
+mod plugins;
 mod search;
 mod wallpapers;
 mod weather;
@@ -511,6 +512,8 @@ fn main() {
             install_update,
             open_release_notes,
             open_repository,
+            plugins::open_plugins,
+            plugins::add_clock_plugin,
             diagnostics::diagnostics,
             diagnostics::import_settings,
             weather::locate_weather,

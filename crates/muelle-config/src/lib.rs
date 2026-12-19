@@ -4,6 +4,7 @@ mod config;
 mod dock;
 mod look;
 mod menu_icon;
+pub mod plugins;
 mod search;
 mod store;
 mod weather;

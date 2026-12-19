@@ -475,6 +475,13 @@ pub fn menu_bar_monitor_tick() {
     });
 }
 
+pub fn menu_bar_plugins_changed() {
+    with_app("menu bar plugins", |app| match &mut app.menubar {
+        Some(bar) => bar.plugins_changed(&app.gfx),
+        None => Ok(()),
+    });
+}
+
 pub fn menu_bar_input_tick() {
     with_app("modo de entrada", |app| match &mut app.menubar {
         Some(bar) => bar.input_tick(&app.gfx),

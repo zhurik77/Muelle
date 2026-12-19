@@ -1,4 +1,11 @@
 {
+  "menuBarPlugins": "Modules locaux",
+  "menuBarPluginsHint": "Affichez jusqu’à trois horloges ou indicateurs à partir de fichiers JSON locaux. Muelle n’exécute aucun code des modules.",
+  "pluginsClock": "Ajouter l’horloge UTC",
+  "pluginsOpen": "Ouvrir le dossier des modules",
+  "pluginAdded": "Horloge ajoutée.",
+  "pluginExists": "clock.json existe déjà.",
+  "pluginError": "Impossible d’accéder au dossier.",
   "dockApps": "Applications affichées",
   "dockAppsHint": "Les apps épinglées restent disponibles sur tous les écrans.",
   "dockAppsAll": "De tous les écrans",

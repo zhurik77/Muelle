@@ -141,6 +141,7 @@ impl MenuBar {
             accessories_enabled: false,
             accessory_retry_at: Instant::now() + Duration::from_secs(60),
             monitor: None,
+            plugins: Default::default(),
             monitor_reading: muelle_shell::monitor::Reading::default(),
             monitor_widths: (0.0, [0.0; 2]),
             hwnd,
@@ -619,6 +620,7 @@ impl MenuBar {
         self.usage = bar.usage.take();
         self.tray = bar.tray.take();
         self.sync_music_meter();
+        self.sync_plugins();
         result
     }
 
@@ -849,6 +851,7 @@ impl MenuBar {
             self.cancel_island_hover();
         }
         self.widgets = widgets;
+        self.sync_plugins();
         self.refresh(gfx)
     }
 
@@ -890,6 +893,7 @@ impl MenuBar {
 
 impl Drop for MenuBar {
     fn drop(&mut self) {
+        self.plugins.stop();
         self.music_meter = None;
         self.tray_registry = None;
         self.tray = None;

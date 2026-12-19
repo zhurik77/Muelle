@@ -696,6 +696,7 @@ impl MenuBar {
                     accessory_readings(&monitor.snapshot())
                 }),
             monitor: self.monitor_lines(),
+            plugins: self.plugins.lines.clone(),
             language: strings::language(),
             screen: monitor.screen,
             scale: monitor.scale,
@@ -971,6 +972,7 @@ impl MenuBar {
         if self.look.as_ref() == Some(&look) {
             self.sync_mirrors(gfx);
             self.sync_music_meter();
+            self.sync_plugins();
             return Ok(());
         }
         let moment = self

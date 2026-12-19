@@ -197,7 +197,8 @@ pub(crate) fn settings_from(
     }
     Ok(map
         .into_iter()
-        .filter(|(_, value)| value.as_str() != Some(REMOVED))
+        // A shared report must never opt this PC into showing local data.
+        .filter(|(key, value)| key != "menuBarPlugins" && value.as_str() != Some(REMOVED))
         .map(|(key, value)| (key, restore(value, profile)))
         .collect())
 }
@@ -289,6 +290,14 @@ mod tests {
             assert!(!report.to_lowercase().contains(&user.to_lowercase()));
         }
         assert!(report.contains("**Windows:** Windows ") && report.contains("(primary)"));
+    }
+
+    #[test]
+    fn importing_a_report_preserves_the_local_plugin_choice() -> Result<(), String> {
+        let settings = settings_from(r#"{"menuBarPlugins":true,"iconSize":48}"#, None)?;
+        assert!(!settings.contains_key("menuBarPlugins"));
+        assert_eq!(settings.get("iconSize"), Some(&json!(48)));
+        Ok(())
     }
 
     #[test]

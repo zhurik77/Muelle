@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Muelle menu bar plugin v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "label"],
+  "properties": {
+    "version": { "const": 1 },
+    "label": { "$ref": "#/$defs/text", "maxLength": 16 },
+    "enabled": { "type": "boolean", "default": true },
+    "value": { "$ref": "#/$defs/text", "maxLength": 32 },
+    "expiresAt": {
+      "description": "First Unix second at which the status is hidden.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "utcOffsetMinutes": { "type": "integer", "minimum": -720, "maximum": 840 }
+  },
+  "if": { "required": ["utcOffsetMinutes"] },
+  "then": { "properties": { "value": false, "expiresAt": false } },
+  "else": { "required": ["value"] },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "not": { "pattern": "[\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ud800-\\udfff\\ufeff]" }
+    }
+  }
+}

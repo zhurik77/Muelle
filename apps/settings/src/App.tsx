@@ -43,6 +43,8 @@ import {
   takeSettingsTarget,
   openReleaseNotes,
   openRepository,
+  addClockPlugin,
+  openPlugins,
   diagnostics,
   importSettings,
   pickClockTarget,
@@ -104,6 +106,7 @@ export function App() {
   const [updateState, setUpdateState] = useState<UpdateState>({ kind: "checking" });
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [projectError, setProjectError] = useState(false);
+  const [pluginResult, setPluginResult] = useState<"added" | "exists" | "error" | null>(null);
   const [diagnosticsState, setDiagnosticsState] = useState<"" | "copied" | "error">("");
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
@@ -1077,6 +1080,26 @@ export function App() {
               </Card>
               {config.menuBar ? (
                 <>
+                  <Card>
+                    <Row icon={<SettingIcon name="folder" />} label={t.menuBarPlugins} hint={t.menuBarPluginsHint}>
+                      <Toggle label={t.menuBarPlugins} checked={config.menuBarPlugins ?? false}
+                        onChange={(menuBarPlugins) => { setPluginResult(null); update({ menuBarPlugins }); }} />
+                    </Row>
+                    {config.menuBarPlugins ? (
+                      <div className="plugin-actions">
+                        <button className="push" type="button" onClick={() => {
+                          void addClockPlugin().then((added) => setPluginResult(added ? "added" : "exists"))
+                            .catch((error) => { logError("add clock")(error); setPluginResult("error"); });
+                        }}>{t.pluginsClock}</button>
+                        <button className="push" type="button" onClick={() => {
+                          setPluginResult(null);
+                          void openPlugins().catch((error) => { logError("open plugins")(error); setPluginResult("error"); });
+                        }}>{t.pluginsOpen}</button>
+                        <span className="row-hint" role="status">{pluginResult === "added" ? t.pluginAdded :
+                          pluginResult === "exists" ? t.pluginExists : pluginResult === "error" ? t.pluginError : null}</span>
+                      </div>
+                    ) : null}
+                  </Card>
                   <Card title={t.menuBarLook}>
                     <Row label={t.menuBarIconSize}>
                       <Slider

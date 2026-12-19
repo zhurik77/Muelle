@@ -170,6 +170,8 @@ pub struct Config {
     /// default: off, nothing is sampled; on, every 2 s only while the bar
     /// is on screen.
     pub menu_bar_system_monitor: bool,
+    /// Show local, data-only plugins. Disabled on both new and existing setups.
+    pub menu_bar_plugins: bool,
     /// A circle before the name of the app in front.
     pub menu_bar_circle: bool,
     /// Pressing the circle opens a menu like macOS's Apple menu: settings,
@@ -565,6 +567,7 @@ impl Default for Config {
             menu_bar_island_hover_expand: false,
             menu_bar_notifications: false,
             menu_bar_system_monitor: false,
+            menu_bar_plugins: false,
             menu_bar_all_displays: true,
             menu_bar_dim_inactive: false,
             menu_bar_window_tint: false,

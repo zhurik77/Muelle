@@ -1,4 +1,11 @@
 {
+  "menuBarPlugins": "स्थानीय प्लगइन",
+  "menuBarPluginsHint": "स्थानीय JSON फ़ाइलों से तीन घड़ियाँ या स्थिति सूचक तक दिखाएँ। Muelle प्लगइन का कोड नहीं चलाता।",
+  "pluginsClock": "UTC घड़ी जोड़ें",
+  "pluginsOpen": "प्लगइन फ़ोल्डर खोलें",
+  "pluginAdded": "घड़ी जोड़ी गई।",
+  "pluginExists": "clock.json पहले से है।",
+  "pluginError": "फ़ोल्डर नहीं खुला।",
   "dockApps": "दिखाए जाने वाले ऐप",
   "dockAppsHint": "पिन किए गए ऐप सभी डिस्प्ले पर उपलब्ध रहते हैं।",
   "dockAppsAll": "सभी डिस्प्ले के",

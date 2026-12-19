@@ -1,4 +1,11 @@
 {
+  "menuBarPlugins": "স্থানীয় প্লাগইন",
+  "menuBarPluginsHint": "স্থানীয় JSON ফাইল থেকে সর্বোচ্চ তিনটি ঘড়ি বা স্থিতি দেখান। Muelle প্লাগইনের কোড চালায় না।",
+  "pluginsClock": "UTC ঘড়ি যোগ করুন",
+  "pluginsOpen": "প্লাগইন ফোল্ডার খুলুন",
+  "pluginAdded": "ঘড়ি যোগ হয়েছে।",
+  "pluginExists": "clock.json আগে থেকেই আছে।",
+  "pluginError": "ফোল্ডার খোলা যায়নি।",
   "dockApps": "দেখানো অ্যাপ",
   "dockAppsHint": "পিন করা অ্যাপ সব ডিসপ্লেতে উপলব্ধ থাকে।",
   "dockAppsAll": "সব ডিসপ্লে থেকে",

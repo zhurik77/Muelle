@@ -191,6 +191,22 @@ function fixture(section = "menubar", config = {}, save = async () => { }, galle
   };
 }
 
+test("local plugins require an explicit switch and the menu bar", async () => {
+  const t = texts.en;
+  assert.ok(t.menuBarPlugins && t.pluginsOpen && t.pluginsClock);
+  const view = fixture("menubar", { menuBarPlugins: false });
+  const html = () => renderToStaticMarkup(view.body());
+  assert.ok(html().includes(t.menuBarPlugins));
+  assert.ok(!html().includes(t.pluginsClock));
+  view.change(t.menuBarPlugins, true);
+  await view.advance(40);
+  assert.deepEqual(view.calls, [{ menuBarPlugins: true }]);
+  assert.ok(html().includes(t.pluginsOpen));
+  assert.ok(html().includes(t.pluginsClock));
+  view.change(t.menuBarShow, false);
+  assert.ok(!html().includes(t.pluginsOpen));
+});
+
 test("desktop previews retry on focus and follow a changed Windows wallpaper", async () => {
   let image = null;
   let reads = 0;
@@ -509,7 +525,7 @@ test("retired Windows status-item overrides expose no controls and create no sav
       texts[language].accessoryBattery, texts[language].menuBarSystemMonitor,
       texts[language].menuBarNotifications, texts[language].menuBarAllDisplays,
       texts[language].menuBarDimInactive,
-      texts[language].menuBarLocalMusic,
+      texts[language].menuBarLocalMusic, texts[language].menuBarPlugins,
       texts[language].menuBarCircle, texts[language].menuBarCircleMenu]);
       const island = fixture("island", {
         language, menuBarMusic: true, aiUsage: true, menuBarSearch: old, menuBarTaskView: old,

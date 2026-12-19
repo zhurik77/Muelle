@@ -211,6 +211,7 @@ export interface Config {
   weatherLocationMode?: WeatherLocationMode;
   weatherCity?: WeatherCity | null;
   menuBarSystemMonitor?: boolean;
+  menuBarPlugins?: boolean;
   /** The menu bar on every display, not only the primary one. */
   menuBarAllDisplays?: boolean;
   /** As on macOS, the bar of a display not in use dims. */
@@ -348,6 +349,8 @@ export const openReleaseNotes = (url: string) =>
   invoke<void>("open_release_notes", { url });
 /** Fixed project URL, opened only when the user asks. */
 export const openRepository = () => invoke<void>("open_repository");
+export const openPlugins = () => invoke<void>("open_plugins");
+export const addClockPlugin = () => invoke<boolean>("add_clock_plugin");
 /** Version, Windows build, displays and settings without location or user name. */
 export const diagnostics = () => invoke<string>("diagnostics");
 /** Applies a pasted report or config.json; pinned and recent apps stay. */

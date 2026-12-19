@@ -1,4 +1,11 @@
 {
+  "menuBarPlugins": "本地插件",
+  "menuBarPluginsHint": "从本地 JSON 文件显示最多三个时钟或状态标签。Muelle 不运行插件代码。",
+  "pluginsClock": "添加 UTC 时钟",
+  "pluginsOpen": "打开插件文件夹",
+  "pluginAdded": "时钟已添加。",
+  "pluginExists": "clock.json 已存在。",
+  "pluginError": "无法访问插件文件夹。",
   "dockApps": "显示的应用",
   "dockAppsHint": "固定的应用在所有屏幕上均可用。",
   "dockAppsAll": "来自所有屏幕",

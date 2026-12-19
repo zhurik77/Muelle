@@ -604,6 +604,16 @@ fn window_previews_default_to_multiple_windows_and_keep_saved_choices() {
 }
 
 #[test]
+fn menu_bar_plugins_require_explicit_consent() -> serde_json::Result<()> {
+    let existing: Config = serde_json::from_str("{}")?;
+    assert!(!existing.menu_bar_plugins);
+    let enabled: Config = serde_json::from_str(r#"{"menuBarPlugins":true}"#)?;
+    assert!(enabled.menu_bar_plugins);
+    assert_eq!(serde_json::to_value(enabled)?["menuBarPlugins"], true);
+    Ok(())
+}
+
+#[test]
 fn click_shows_windows_defaults_on_and_keeps_the_macos_choice() {
     let read = |json: &str| serde_json::from_str::<Config>(json).unwrap_or_default();
     assert!(read("{}").click_shows_windows);

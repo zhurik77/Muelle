@@ -532,6 +532,14 @@ impl MenuBar {
             from = span.right;
         }
         gaps.push((from, right));
+        // Respect every measured island and system item first. A partial
+        // status could be misleading, so only place labels that fit whole.
+        for line in &look.plugins {
+            let label = gfx.text_brush_sized(line, scale, 12.0, false, ink)?;
+            if let Some(x) = super::plugins::place_label(&mut gaps, label.width, px(ITEM_GAP)) {
+                place(&layers, &label, x, px(NAME_LIFT))?;
+            }
+        }
         self.walk_span = gaps
             .into_iter()
             .map(|(from, to)| Span {

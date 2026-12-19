@@ -1,0 +1,58 @@
+# Menu bar plugins
+
+Publish a clock or a short status by placing one JSON file per plugin in
+`%APPDATA%\Muelle\plugins`. Enable plugins in **Settings → Menu bar**.
+Muelle reads local data only. It never runs plugin scripts or loads code.
+Treat each label and value as public text visible on screen and in recordings.
+
+## Try the examples
+
+Run these commands in PowerShell from the repository root. The first example
+installs a UTC clock. Copying fails if `clock.json` already exists.
+
+```powershell
+$plugins = Join-Path $env:APPDATA 'Muelle\plugins'
+New-Item -ItemType Directory -Force -Path $plugins | Out-Null
+[IO.File]::Copy((Resolve-Path .\scripts\plugins\clock.json).Path, (Join-Path $plugins 'clock.json'))
+```
+
+The second example uses Node.js 24 or later with no packages. It publishes
+free space on the volume holding the plugin directory, then exits. Each run
+replaces `free-space.json`. The reading disappears after two minutes.
+
+```powershell
+node .\scripts\plugins\free-space.mjs
+```
+
+Set `"enabled": false` in a file to hide it, or move it out of the directory.
+For a generated file, stop its publisher first. Run the tests without writing
+to your real plugin directory with `node --test scripts/plugins/free-space.test.mjs`.
+
+## Write a publisher
+
+Use the [v1 schema](plugin.schema.json) in your editor. Keep the schema link
+out of the payload because the reader rejects unknown fields. For example,
+a CI client can write a status after a build.
+
+```json
+{ "version": 1, "label": "Build", "value": "Passed" }
+```
+
+- Every file needs version `1` and a label of 1–16 characters. The optional
+  boolean `enabled` defaults to true.
+- A status needs a `value` of 1–32 characters. Optional `expiresAt` is the
+  first Unix second when the reading is stale. Use it for live metrics.
+- A clock takes only `utcOffsetMinutes` alongside the common fields. Use an
+  integer from −720 through 840. The clock displays 24-hour time at a fixed
+  offset with no automatic daylight-saving adjustment.
+- Write integers in decimal without fractions or exponents. String limits
+  count Unicode scalar values before trimming. Keep text on one line, with
+  visible content and no control or directional formatting characters.
+- Use a local UTF-8 file of at most 4,096 bytes. Name it with 1–64 ASCII
+  letters, digits, underscores or hyphens, beginning with a letter or digit,
+  followed by `.json`. Avoid Windows device names and filesystem links.
+- Stage updates in a temporary file with a different extension in the same
+  folder and rename it over the target as in [free-space.mjs](free-space.mjs).
+  The visible bar checks about every five seconds. It considers the first
+  64 directory entries and takes up to three valid, enabled, unexpired files
+  in ASCII filename order. Available space can limit what fits on screen.
